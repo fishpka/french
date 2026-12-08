@@ -1,4 +1,4 @@
-import { Save, Search } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useState } from 'react';
 import { saveAnalysisSession } from '../lib/analysisPersistence.js';
 import {
@@ -7,16 +7,10 @@ import {
   trackEvent,
 } from '../lib/analytics.js';
 
-export default function SaveAnalysisButton({ disabled, session, snapshot, onAnalyze, onSaved }) {
+export default function SaveAnalysisButton({ session, snapshot, onSaved }) {
   const [status, setStatus] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const userId = session?.user?.id;
-
-  const analyzeNow = () => {
-    const didAnalyze = onAnalyze?.();
-    setStatus(didAnalyze === false ? '分析失敗，請稍後再試。' : '已更新分析結果。');
-    window.setTimeout(() => setStatus(''), 1800);
-  };
 
   const saveAnalysis = async () => {
     if (!snapshot || !userId) return;
@@ -45,18 +39,14 @@ export default function SaveAnalysisButton({ disabled, session, snapshot, onAnal
   return (
     <div className="save-analysis">
       <div className="save-analysis__actions">
-        <button type="button" onClick={analyzeNow} disabled={disabled}>
-          <Search size={16} />
-          立即分析
-        </button>
         {userId ? (
-          <button type="button" onClick={saveAnalysis} disabled={disabled || isSaving}>
+          <button type="button" onClick={saveAnalysis} disabled={!snapshot || isSaving}>
             <Save size={16} />
             {isSaving ? '儲存中' : '儲存分析結果'}
           </button>
         ) : null}
       </div>
-      {status ? <small>{status}</small> : null}
+      {status ? <small role="status">{status}</small> : null}
     </div>
   );
 }

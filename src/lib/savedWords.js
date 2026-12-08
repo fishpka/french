@@ -38,6 +38,7 @@ function normalizeSavedWord(item) {
 
   const pos = normalizeText(item.pos || item.partOfSpeech);
   const translation = normalizeText(item.translation);
+  const sourceSentence = normalizeText(item.sourceSentence);
   const definition = normalizeText(item.definition);
   const frequency = Number(item.frequency);
   const count = Number(item.count);
@@ -46,6 +47,7 @@ function normalizeSavedWord(item) {
   if (Number.isFinite(frequency)) savedWord.frequency = frequency;
   if (Number.isFinite(count)) savedWord.count = count;
   if (translation) savedWord.translation = translation;
+  if (sourceSentence) savedWord.sourceSentence = sourceSentence;
   if (definition) savedWord.definition = definition;
 
   return savedWord;

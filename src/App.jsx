@@ -431,11 +431,11 @@ function MyVocabularyPage({
   const filterCounts = useMemo(() => getSavedWordFilterCounts(savedWords), [savedWords]);
   const visibleFilters = cefrFilterLevels.filter((level) => level === '全部' || filterCounts.get(level));
   const filteredWords = useMemo(() => {
-    const words = activeFilter === '全部'
+    const words = activeFilter === '全部' || !filterCounts.get(activeFilter)
       ? savedWords
       : savedWords.filter((item) => (item.cefr || 'Unknown') === activeFilter);
     return sortSavedWords(words, sortMode);
-  }, [activeFilter, savedWords, sortMode]);
+  }, [activeFilter, filterCounts, savedWords, sortMode]);
 
   const handleClearAll = () => {
     if (!savedWords.length) return;
@@ -460,7 +460,7 @@ function MyVocabularyPage({
         <section className="saved-words-hero" data-reveal>
           <p className="eyebrow">My vocabulary</p>
           <h1>我的生字</h1>
-          <p>收藏你在文章分析中遇到、不熟悉或想複習的法文單字。</p>
+          <p>收藏的單字和原句會保存在這個瀏覽器。複習時可依 CEFR 篩選，再展開中文釋義。</p>
           <strong>已收藏 {savedCount} 個單字</strong>
         </section>
 
@@ -472,8 +472,8 @@ function MyVocabularyPage({
                   <button
                     key={level}
                     type="button"
-                    className={activeFilter === level ? 'is-active' : ''}
-                    aria-pressed={activeFilter === level}
+                    className={(filterCounts.get(activeFilter) ? activeFilter : '全部') === level ? 'is-active' : ''}
+                    aria-pressed={(filterCounts.get(activeFilter) ? activeFilter : '全部') === level}
                     onClick={() => setActiveFilter(level)}
                   >
                     {level}
@@ -503,7 +503,11 @@ function MyVocabularyPage({
                       {Number.isFinite(item.count) ? ` · ${item.count} 次` : ''}
                     </p>
                     {item.lemma && item.lemma !== item.word ? <small>Lemma: {item.lemma}</small> : null}
-                    {item.translation ? <small>{item.translation}</small> : null}
+                    {item.sourceSentence ? <blockquote lang="fr">{item.sourceSentence}</blockquote> : null}
+                    <details className="saved-word-answer">
+                      <summary>顯示中文</summary>
+                      <p>{item.translation || frenchChineseGlosses[item.lemma] || frenchChineseGlosses[item.word] || '詞庫暫無中文釋義。'}</p>
+                    </details>
                   </div>
                   <button type="button" onClick={() => onRemove(item)} aria-label={`移除收藏 ${item.word}`}>
                     <Trash2 size={16} aria-hidden="true" />
@@ -803,6 +807,78 @@ function getNgrams(words) {
 
 function getSentences(text) {
   return text.split(sentenceDelimiter).map((sentence) => sentence.trim()).filter(Boolean);
+}
+
+function getSentenceRecords(text) {
+  const sentences = [];
+  let offset = 0;
+  const addSentence = (end) => {
+    const source = text.slice(offset, end);
+    const sentence = source.trim();
+    if (!sentence || !sentence.replace(sentenceDelimiter, '').trim()) return;
+    const start = offset + source.length - source.trimStart().length;
+    sentences.push({
+      start,
+      end: start + sentence.length,
+      text: sentence,
+      words: getRawWordRecords(sentence).map(({ normalizedWord }) => normalizedWord),
+    });
+  };
+
+  for (const delimiter of text.matchAll(new RegExp(sentenceDelimiter.source, 'g'))) {
+    const end = delimiter.index + delimiter[0].length;
+    addSentence(end);
+    offset = end;
+  }
+  addSentence(text.length);
+  return sentences;
+}
+
+function getReviewFindings(analysis, sentences) {
+  const sentenceStarts = sentences.map((sentence) => tokenize(sentence.text).slice(0, 5).join(' '));
+  const connectorPhrases = [...new Set([
+    'de plus',
+    ...analysis.patternMatches.flatMap(({ examples }) => examples),
+  ])];
+  const groups = [
+    {
+      label: '重複句首',
+      phrases: analysis.sentenceStarts.map(({ phrase }) => phrase),
+      countInSentence: (phrase, sentence, index) => Number(sentenceStarts[index] === phrase),
+    },
+    {
+      label: '重複片語',
+      phrases: [...new Set([...connectorPhrases, ...analysis.repeatedPhrases.map(({ phrase }) => phrase)])],
+      countInSentence: (phrase, sentence) => {
+        const parts = normalizeWord(phrase).split(' ');
+        return sentence.words.reduce((count, word, index) => (
+          count + Number(word === parts[0] && parts.every((part, i) => sentence.words[index + i] === part))
+        ), 0);
+      },
+    },
+    {
+      label: '高頻詞',
+      phrases: analysis.topWords.slice(0, 3).map(({ word }) => word),
+      countInSentence: (word, sentence) => sentence.words.filter((item) => item === word).length,
+    },
+  ];
+
+  const findings = [];
+  for (const { label, phrases, countInSentence } of groups) {
+    for (const phrase of phrases) {
+      if (findings.some((item) => item.text === phrase)) continue;
+      let count = 0;
+      const occurrences = sentences.filter((sentence, index) => {
+        const matches = countInSentence(phrase, sentence, index);
+        count += matches;
+        return matches > 0;
+      });
+      if (count < 2) continue;
+      findings.push({ label, text: phrase, count, occurrences });
+      break;
+    }
+  }
+  return findings;
 }
 
 function getSentenceStarts(text) {
@@ -1420,7 +1496,14 @@ function analyzeText(text, nlpTokenMap = new Map()) {
 }
 
 export default function App() {
-  const [text, setText] = useState(sampleText);
+  const [text, setText] = useState('');
+  const [submittedText, setSubmittedText] = useState('');
+  const [analysisRequest, setAnalysisRequest] = useState(0);
+  const [analysisError, setAnalysisError] = useState('');
+  const [openFinding, setOpenFinding] = useState(null);
+  const editorRef = useRef(null);
+  const summaryRef = useRef(null);
+  const reportedRequest = useRef(0);
   const [page, setPage] = useState(getCurrentPage);
   const [session, setSession] = useState(null);
   const [isAuthReady, setIsAuthReady] = useState(!isSupabaseConfigured);
@@ -1438,7 +1521,7 @@ export default function App() {
   const [authPromptContext, setAuthPromptContext] = useState('history');
   const [globalTopVocabularyRefreshIndex, setGlobalTopVocabularyRefreshIndex] = useState(0);
   const [frenchDataVersion, setFrenchDataVersion] = useState(0);
-  const [nlpTokens, setNlpTokens] = useState([]);
+  const [nlpResult, setNlpResult] = useState(null);
   const isTopVocabularyPage = page === 'top-100-mots';
   const isMyVocabularyPage = page === 'my-vocabulary';
   const viewedSavedWordsRef = useRef(false);
@@ -1450,8 +1533,17 @@ export default function App() {
     clearSavedWords,
     savedCount,
   } = useSavedWords();
-  const nlpTokenMap = useMemo(() => buildNlpTokenMap(nlpTokens), [nlpTokens]);
-  const analysis = useMemo(() => analyzeText(text, nlpTokenMap), [text, nlpTokenMap, frenchDataVersion]);
+  const nlpTokenMap = useMemo(
+    () => buildNlpTokenMap(nlpResult?.text === submittedText ? nlpResult.tokens : []),
+    [nlpResult, submittedText],
+  );
+  const analysis = useMemo(
+    () => analyzeText(submittedText, nlpTokenMap),
+    [submittedText, nlpTokenMap, frenchDataVersion],
+  );
+  const hasCurrentAnalysis = Boolean(submittedText && text === submittedText);
+  const sentences = useMemo(() => getSentenceRecords(submittedText), [submittedText]);
+  const findings = useMemo(() => getReviewFindings(analysis, sentences), [analysis, sentences]);
   const analysisSnapshot = useMemo(() => ({
     totalWords: analysis.words.length,
     contentWords: analysis.contentWords.length,
@@ -1487,9 +1579,11 @@ export default function App() {
         { label: 'Top 100', href: topVocabularyPagePath },
       ]
     : [
-        ...links.slice(0, 3),
+        links[0],
         { label: savedWordsNavLabel, href: myVocabularyPagePath },
-        ...links.slice(3),
+        ...links.slice(1).filter(({ href }) => (
+          ['#history', '#monthly-comparison'].includes(href) ? isAuthenticated : hasCurrentAnalysis
+        )),
       ];
 
   useLayoutEffect(() => {
@@ -1517,7 +1611,7 @@ export default function App() {
     if (isTopVocabularyPage) return undefined;
 
     let isActive = true;
-    loadFrenchDataModules().then(() => {
+    loadFrenchDataModules().catch(() => {}).then(() => {
       if (isActive) setFrenchDataVersion((version) => version + 1);
     });
 
@@ -1654,12 +1748,9 @@ export default function App() {
   }, [isTopVocabularyPage, isAuthReady, isAuthenticated]);
 
   useEffect(() => {
-    if (!frenchNlpApiUrl || !text.trim()) {
-      setNlpTokens([]);
-      return undefined;
-    }
+    if (!frenchNlpApiUrl || !submittedText) return undefined;
 
-    const nlpText = text.slice(0, frenchNlpMaxTextLength);
+    const nlpText = submittedText.slice(0, frenchNlpMaxTextLength);
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => {
       fetch(`${frenchNlpApiUrl.replace(/\/$/, '')}/api/french-tokens`, {
@@ -1673,10 +1764,12 @@ export default function App() {
           return response.json();
         })
         .then((data) => {
-          setNlpTokens(Array.isArray(data.tokens) ? data.tokens : []);
+          if (!controller.signal.aborted) {
+            setNlpResult({ text: submittedText, tokens: Array.isArray(data.tokens) ? data.tokens : [] });
+          }
         })
-        .catch((error) => {
-          if (error.name !== 'AbortError') setNlpTokens([]);
+        .catch(() => {
+          // The browser analysis remains available if the optional API fails.
         });
     }, 350);
 
@@ -1684,7 +1777,7 @@ export default function App() {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [text]);
+  }, [submittedText]);
 
   useEffect(() => {
     if (!session?.user?.id) {
@@ -1744,7 +1837,10 @@ export default function App() {
   const openTop100SignupPrompt = () => openAuthPrompt('preview_secondary_cta', ANALYTICS_EVENTS.TOP100_SIGNUP_CLICK);
 
   const handleToggleSavedWord = (wordData) => {
-    const result = toggleSavedWord(wordData);
+    const sourceSentence = hasCurrentAnalysis
+      ? sentences.find((sentence) => sentence.words.includes(normalizeWord(wordData.word)))
+      : null;
+    const result = toggleSavedWord({ ...wordData, sourceSentence: sourceSentence?.text });
     const eventWord = result.word || wordData;
 
     if (result.action === 'saved') {
@@ -1770,32 +1866,48 @@ export default function App() {
     });
   };
 
-  const handleAnalysisRequest = () => {
-    const userStatus = isAuthenticated ? 'logged_in' : 'anonymous';
-    trackEvent(ANALYTICS_EVENTS.ANALYSIS_STARTED);
+  const updateDraft = (value) => {
+    setText(value);
+    setAnalysisError('');
+    setOpenFinding(null);
+  };
 
-    if (!analysisSnapshot || !analysis.wordCounts.length) {
+  const handleAnalysisRequest = (value) => {
+    trackEvent(ANALYTICS_EVENTS.ANALYSIS_STARTED);
+    if (!tokenize(value).some((word) => word.length >= 3)) {
+      setAnalysisError(value.trim() ? '請貼上含有可分析詞彙的法文段落。' : '請先貼上法文文章。');
       trackEvent(ANALYTICS_EVENTS.ANALYSIS_FAILED, {
         error_type: 'missing_data',
-        user_status: userStatus,
+        user_status: isAuthenticated ? 'logged_in' : 'anonymous',
       });
-      return false;
+      editorRef.current?.focus();
+      return;
     }
 
-    try {
-      trackEvent(
-        ANALYTICS_EVENTS.ANALYSIS_COMPLETED,
-        getAnalysisCompletedEventData(analysisSnapshot, userStatus),
-      );
-      document.getElementById('charts')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return true;
-    } catch (error) {
-      trackEvent(ANALYTICS_EVENTS.ANALYSIS_FAILED, {
-        error_type: getSafeErrorType(error),
-        user_status: userStatus,
-      });
-      return false;
-    }
+    setAnalysisError('');
+    setOpenFinding(null);
+    setSubmittedText(value);
+    setAnalysisRequest((request) => request + 1);
+  };
+
+  useEffect(() => {
+    if (!hasCurrentAnalysis || !frenchDataVersion || reportedRequest.current === analysisRequest) return;
+
+    reportedRequest.current = analysisRequest;
+    trackEvent(
+      ANALYTICS_EVENTS.ANALYSIS_COMPLETED,
+      getAnalysisCompletedEventData(analysisSnapshot, isAuthenticated ? 'logged_in' : 'anonymous'),
+    );
+    summaryRef.current?.focus({ preventScroll: true });
+    summaryRef.current?.scrollIntoView({ block: 'start' });
+  }, [analysisRequest, analysisSnapshot, frenchDataVersion, hasCurrentAnalysis, isAuthenticated]);
+
+  const locateSentence = ({ start, end }) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus({ preventScroll: true });
+    editor.setSelectionRange(start, end);
+    editor.scrollIntoView({ block: 'center' });
   };
 
   const copyVocabularyCsv = async (vocabulary, eventName = ANALYTICS_EVENTS.TOP_VOCABULARY_COPY) => {
@@ -1851,7 +1963,7 @@ export default function App() {
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, []);
+  }, [page, hasCurrentAnalysis, savedCount]);
 
   if (isTopVocabularyPage) {
     const isLoggedOutTop100 = isAuthReady && !isAuthenticated;
@@ -1956,110 +2068,419 @@ export default function App() {
     <>
       <Navbar brand="French" brandHref={homePagePath} ctaHref="#analyzer" links={navLinks} />
       <main className="app-shell" id="home">
-        <section className="intro" id="analyzer">
-          <div className="intro__copy" data-reveal>
-            <div className="intro__meta">
-              <p className="eyebrow">French frequency studio</p>
-              <p>Issue 01 / Text analysis</p>
-            </div>
-            <h1>
-              <span>貼上法文文章，</span>
-              <span>讀出文字的節奏。</span>
-            </h1>
-            <p>
-              適合 B1-C1 作文、口說稿與新聞文章。工具會過濾常見虛詞，保留更有學習價值的主題詞，
-              並抓出常用論述句型。
-            </p>
-          </div>
-          <div className="visual-strip visual-strip--illustration" aria-label="法文分析工作區插畫" data-reveal>
-            <div className="visual-illustration__window" aria-hidden="true">
-              <div className="visual-illustration__toolbar">
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="visual-illustration__content">
-                <div className="visual-illustration__document">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="visual-illustration__cards">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <div className="visual-illustration__chart">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              </div>
-            </div>
-          </div>
+        <section className="analyzer-heading">
+          <h1>法文文章分析</h1>
+          <p>貼上法文作文、口說稿或文章，找出高頻詞、重複句型和 CEFR 詞彙分布。</p>
         </section>
 
-        <div className="ticker" aria-hidden="true">
-          <div className="ticker__track">
-            {[...analysis.topWords.slice(0, 8), ...analysis.topWords.slice(0, 8)].map((item, index) => (
-              <span key={`${item.word}-${index}`}>{item.word} <strong>{item.count}</strong></span>
-            ))}
-          </div>
-        </div>
-
-        <section className="workspace" data-reveal>
+        <section className="workspace analyzer-workspace" id="analyzer" aria-labelledby="article-title">
           <div className="editor-panel">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Input</p>
-                <h2>文章文本</h2>
+                <h2 id="article-title"><label htmlFor="article-text">文章文本</label></h2>
               </div>
               <div className="button-row">
-                <button type="button" onClick={handleAnalysisRequest}>
+                <button type="button" onClick={() => handleAnalysisRequest(text)} disabled={!frenchDataVersion}>
                   分析
                 </button>
-                <button type="button" onClick={() => setText(sampleText)}>
+                <button type="button" disabled={!frenchDataVersion}
+                  onClick={() => {
+                    updateDraft(sampleText);
+                    handleAnalysisRequest(sampleText);
+                  }}>
                   <Copy size={16} />
-                  範例
+                  試用範例
                 </button>
-                <button type="button" onClick={() => setText('')}>
+                <button type="button" onClick={() => { updateDraft(''); setSubmittedText(''); editorRef.current?.focus(); }} disabled={!text}>
                   <RefreshCcw size={16} />
                   清空
                 </button>
               </div>
             </div>
             <textarea
+              id="article-text"
+              ref={editorRef}
+              lang="fr"
+              aria-invalid={Boolean(analysisError)}
+              aria-describedby={analysisError ? 'analysis-error' : undefined}
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => updateDraft(event.target.value)}
               spellCheck="false"
               placeholder="貼上你的法文文章、作文或口說稿..."
             />
-            <Suspense fallback={null}>
-              <SaveAnalysisButton
-                disabled={!analysis.wordCounts.length}
-                session={session}
-                snapshot={analysisSnapshot}
-                onAnalyze={handleAnalysisRequest}
-                onSaved={() => setHistoryRefreshIndex((index) => index + 1)}
-              />
-            </Suspense>
+            {analysisError ? <p id="analysis-error" role="alert">{analysisError}</p> : null}
+            {!frenchDataVersion ? <p role="status">正在載入法文詞庫…</p> : null}
+            {submittedText && !hasCurrentAnalysis ? <p role="status">文章已修改，按「分析」更新結果。</p> : null}
           </div>
-
-          <aside className="summary-panel" id="summary">
-            <Suspense fallback={null}>
-              <AuthPanel session={session} />
-              <ExportDataPanel session={session} />
-            </Suspense>
-          </aside>
         </section>
+
+        {hasCurrentAnalysis ? (
+          <>
+            <section className="result-summary editor-panel" id="summary" tabIndex={-1} ref={summaryRef} aria-labelledby="summary-title">
+              <h2 id="summary-title">分析摘要</h2>
+              <p>{analysis.words.length} 個分析詞 · {analysis.uniqueCount} 個不同內容詞 · {analysis.sentenceCount} 句</p>
+              {findings.length ? (
+                <ul className="review-findings">
+                  {findings.map(({ label, count, text: phrase, occurrences }, index) => (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        aria-expanded={openFinding === index}
+                        aria-controls={`finding-${index}`}
+                        onClick={() => setOpenFinding(openFinding === index ? null : index)}
+                      >
+                        {label} <strong lang="fr">{phrase}</strong> · {count} 次
+                      </button>
+                      <ol id={`finding-${index}`} hidden={openFinding !== index}>
+                        {openFinding === index ? occurrences.map((sentence) => (
+                          <li key={sentence.start}>
+                            <button type="button" onClick={() => locateSentence(sentence)} lang="fr">{sentence.text}</button>
+                          </li>
+                        )) : null}
+                      </ol>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>這篇文章沒有明顯的重複句首、片語或高頻詞。</p>}
+              <nav className="result-links" aria-label="分析結果">
+                <a href="#charts">高頻詞</a>
+                <a href="#cefr">CEFR 詞彙分布</a>
+                <a href="#patterns">論述句型</a>
+              </nav>
+              {isAuthenticated ? (
+                <Suspense fallback={null}>
+                  <SaveAnalysisButton
+                    session={session}
+                    snapshot={analysisSnapshot}
+                    onSaved={() => setHistoryRefreshIndex((index) => index + 1)}
+                  />
+                </Suspense>
+              ) : null}
+            </section>
+
+            <section className="analysis-grid" id="charts" data-reveal>
+              <section className="chart-panel">
+                <div className="panel-heading">
+                  <div>
+                    <p className="eyebrow">Chart</p>
+                    <h2>高頻詞圖表</h2>
+                  </div>
+                </div>
+                <div className="bar-chart">
+                  {analysis.topWords.slice(0, 12).map((item, index) => (
+                    <div className="bar-row" key={item.word} style={{ '--index': index }}>
+                      <span className="bar-row__word">
+                        <span>{item.word}</span>
+                        {showChineseGlosses && getChineseGlossForWord(item.word, nlpTokenMap) ? (
+                          <small>{getChineseGlossForWord(item.word, nlpTokenMap)}</small>
+                        ) : null}
+                      </span>
+                      <div className="bar-track">
+                        <div style={{ width: `${(item.count / maxCount) * 100}%` }} />
+                      </div>
+                      <strong>{item.count}</strong>
+                      <SavedWordButton
+                        wordData={buildSavedWordData(item, nlpTokenMap, analysis.contentWords.length)}
+                        isSaved={isSaved(buildSavedWordData(item, nlpTokenMap, analysis.contentWords.length))}
+                        onToggle={handleToggleSavedWord}
+                        compact
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="cloud-panel" aria-labelledby="word-cloud-title">
+                <div className="cloud-panel__heading">
+                  <div>
+                    <p className="eyebrow">Word cloud</p>
+                    <h2 id="word-cloud-title">文字雲</h2>
+                  </div>
+                </div>
+                <div className="word-cloud" key={cloudAnimationKey}>
+                  {cloudWords.map((item, index) => (
+                    <span
+                      key={item.word}
+                      aria-label={`${item.word}, ${item.count} 次`}
+                      style={{
+                        '--size': `${0.86 + (item.count / maxCount) * 1.7}rem`,
+                        '--tone': index % 5,
+                        '--index': index,
+                      }}
+                    >
+                      {item.word}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            </section>
+
+            {showActionRecommendations ? (
+              <section className="recommendations-panel" id="recommendations" data-reveal>
+                <div className="section-title">
+                  <div>
+                    <p className="eyebrow">Next actions</p>
+                    <h2>分析後的行動建議</h2>
+                  </div>
+                </div>
+                <div className="recommendation-grid">
+                  {analysis.recommendations.map((item, index) => (
+                    <article
+                      className="recommendation-card"
+                      key={item.id}
+                      data-priority={item.priority}
+                      style={{ '--index': index }}
+                    >
+                      <div className="recommendation-card__heading">
+                        <span>{item.priority}</span>
+                        <strong>{item.title}</strong>
+                      </div>
+                      <p>{item.reason}</p>
+                      <p>{item.action}</p>
+                      {item.examples.length ? (
+                        <div className="recommendation-card__examples">
+                          {item.examples.map((example) => (
+                            <span key={example}>{example}</span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {showTopVocabulary ? (
+              <TopVocabularyPanel
+                vocabulary={analysis.topVocabulary}
+                copyStatus={topVocabularyCopyStatus}
+                emptyMessage="貼上法文文章後，這裡會產生最多 100 個高頻詞。"
+                summary={`依 normalized word 統計文章高頻詞，已排除 stopwords；目前顯示 ${analysis.topVocabulary.length} 個詞。`}
+                onCopy={copyTopVocabulary}
+                isSaved={isSaved}
+                onToggleSavedWord={handleToggleSavedWord}
+              />
+            ) : null}
+
+            <section className="cefr-panel" id="cefr" data-reveal>
+              <div className="section-title">
+                <div>
+                  <p className="eyebrow">CEFR</p>
+                  <h2>CEFR 詞彙難度分析</h2>
+                </div>
+              </div>
+              <p className="cefr-panel__note">
+                已分級 {analysis.cefrAnalysis.filter(({ level }) => level !== 'Unknown').reduce((sum, level) => sum + level.totalCount, 0)}
+                {' / '}{analysis.cefrAnalysis.reduce((sum, level) => sum + level.totalCount, 0)} 詞次。
+                百分比按納入分布的內容詞出現次數計算，包含未分級（Unknown）的詞，專有名詞等排除項目不計入。
+              </p>
+              {showCefrExcludedNote && analysis.cefrExcludedWordCounts.length ? (
+                <p className="cefr-panel__note">
+                  已排除 {analysis.cefrExcludedWordCounts.length} 個專有名詞、縮寫或非 CEFR 詞：
+                  {' '}
+                  {analysis.cefrExcludedWordCounts.slice(0, 8).map(({ word }) => word).join(' · ')}
+                </p>
+              ) : null}
+              <div className="cefr-grid">
+                {analysis.cefrAnalysis.map((level) => (
+                  <article className="cefr-card" key={level.level} data-level={level.level}>
+                    <div className="cefr-card__heading">
+                      <strong>{level.level}</strong>
+                      <span>{level.percentage.toFixed(1)}%</span>
+                    </div>
+                    <div className="cefr-meter" aria-hidden="true">
+                      <div style={{ width: `${level.percentage}%` }} />
+                    </div>
+                    <dl className="cefr-stats">
+                      <div>
+                        <dt>不同詞數</dt>
+                        <dd>{level.uniqueWords}</dd>
+                      </div>
+                      <div>
+                        <dt>出現次數</dt>
+                        <dd>{level.totalCount}</dd>
+                      </div>
+                    </dl>
+                    {level.topWords.length ? (
+                      <div className="cefr-words">
+                        {level.topWords.map((item) => (
+                          <span key={item.word}>{item.word} <small>{item.count}</small></span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="empty-state">沒有詞彙</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+              {showUnknownReview ? (
+                <div className="dictionary-builder" aria-labelledby="unknown-review-title">
+                  <div className="dictionary-builder__heading">
+                    <div>
+                      <p className="eyebrow">Unknown review</p>
+                      <h3 id="unknown-review-title">Unknown 詞彙檢查</h3>
+                    </div>
+                    <button
+                      className="dictionary-builder__copy"
+                      type="button"
+                      onClick={copyDictionaryDraft}
+                      disabled={!analysis.unknownReview.pendingDictionary.length}
+                    >
+                      <Copy size={16} />
+                      複製 JSON
+                    </button>
+                  </div>
+                  <div className="unknown-review-grid">
+                    <article>
+                      <span>已排除</span>
+                      <strong>{analysis.unknownReview.excluded.length}</strong>
+                      <p>專有名詞、縮寫或非 CEFR 候選不納入難度比例。</p>
+                      {analysis.unknownReview.excluded.length ? (
+                        <div className="dictionary-builder__words">
+                          {analysis.unknownReview.excluded.map((item) => (
+                            <span key={item.word}>
+                              {item.word} <small>{item.reason}</small>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="empty-state">目前沒有明顯需要排除的詞。</p>
+                      )}
+                    </article>
+                    <article>
+                      <span>詞形已還原</span>
+                      <strong>{analysis.unknownReview.resolvedForms.length}</strong>
+                      <p>這些詞已透過 lemma 或字尾規則對應到 CEFR 詞彙。</p>
+                      {analysis.unknownReview.resolvedForms.length ? (
+                        <div className="dictionary-builder__words">
+                          {analysis.unknownReview.resolvedForms.map((item) => (
+                            <span key={`${item.word}-${item.normalizedWord}`}>
+                              {item.word}
+                              {' -> '}
+                              {item.normalizedWord}
+                              {' '}
+                              <small>{item.cefrLevel}</small>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="empty-state">目前沒有需要顯示的詞形還原。</p>
+                      )}
+                    </article>
+                    <article>
+                      <span>Unknown 診斷</span>
+                      <strong>{analysis.unknownReview.diagnostics.length}</strong>
+                      <p>逐一檢查 Unknown 詞是否像動詞變位、複數、陰陽性、標點問題或專有名詞。</p>
+                      {analysis.unknownReview.diagnostics.length ? (
+                        <div className="unknown-diagnostics">
+                          {analysis.unknownReview.diagnostics.map((item) => (
+                            <div className="unknown-diagnostic" key={item.word}>
+                              <div className="unknown-diagnostic__heading">
+                                <strong>{item.word}</strong>
+                                <small>{item.count}</small>
+                              </div>
+                              <p>
+                                Lemma:
+                                {' '}
+                                <strong>{item.likelyLemma}</strong>
+                                {item.likelyLevel ? ` (${item.likelyLevel})` : ''}
+                              </p>
+                              <div className="unknown-diagnostic__checks">
+                                {item.checks.map((check) => (
+                                  <span key={`${item.word}-${check.type}`}>
+                                    <strong>{check.type}</strong>
+                                    {check.detail}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="empty-state">目前沒有 Unknown 詞需要診斷。</p>
+                      )}
+                    </article>
+                    <article>
+                      <span>待補字典</span>
+                      <strong>{analysis.unknownReview.totalPendingCount}</strong>
+                      <p>這些詞不是明顯專有名詞，也還沒有 CEFR 分級。</p>
+                      {analysis.unknownReview.pendingDictionary.length ? (
+                        <>
+                          <div className="dictionary-builder__words">
+                            {analysis.unknownReview.pendingDictionary.map((item) => (
+                              <span key={item.word}>
+                                {item.word} <small>{item.count}</small>
+                              </span>
+                            ))}
+                          </div>
+                          <pre className="dictionary-builder__json">{analysis.unknownReview.json}</pre>
+                        </>
+                      ) : (
+                        <p className="empty-state">目前沒有需要補進字典的 Unknown 詞。</p>
+                      )}
+                    </article>
+                  </div>
+                  {dictionaryCopyStatus ? <small>{dictionaryCopyStatus}</small> : null}
+                </div>
+              ) : null}
+            </section>
+
+            <section className="patterns" id="patterns" data-reveal>
+              <div className="section-title">
+                <p className="eyebrow">Patterns</p>
+                <h2>重複句型與常見片語</h2>
+              </div>
+              <div className="pattern-grid">
+                <article>
+                  <h3>論述句型</h3>
+                  {analysis.patternMatches.length ? (
+                    analysis.patternMatches.map((pattern) => (
+                      <div className="pattern-item" key={pattern.label}>
+                        <span>{pattern.label}</span>
+                        <strong>{pattern.count}</strong>
+                        <p>{pattern.examples.join(' · ')}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="empty-state">尚未偵測到常見 B2 論述句型。</p>
+                  )}
+                </article>
+
+                <article>
+                  <h3>重複片語</h3>
+                  {analysis.repeatedPhrases.length ? (
+                    analysis.repeatedPhrases.slice(0, 10).map((item) => (
+                      <div className="phrase-row" key={item.phrase}>
+                        <span>{item.phrase}</span>
+                        <strong>{item.count}</strong>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="empty-state">重複片語需要較長文本才會出現。</p>
+                  )}
+                </article>
+
+                <article>
+                  <h3>重複句首</h3>
+                  {analysis.sentenceStarts.length ? (
+                    analysis.sentenceStarts.map((item) => (
+                      <div className="phrase-row" key={item.phrase}>
+                        <span>{item.phrase}</span>
+                        <strong>{item.count}</strong>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="empty-state">目前沒有明顯重複句首。</p>
+                  )}
+                </article>
+              </div>
+            </section>
+          </>
+        ) : null}
 
         <section className="top-vocabulary-banner" aria-labelledby="top-vocabulary-banner-title" data-reveal>
           <div>
-            <p className="eyebrow">Vocabulary list</p>
-            <h2 id="top-vocabulary-banner-title">需要完整 Top 100 mots？</h2>
-            <p>看看大家都在用什麼法文詞？</p>
+            <h2 id="top-vocabulary-banner-title">全站法文高頻詞 Top 100</h2>
           </div>
           <a
             className="top-vocabulary-banner__link"
@@ -2073,318 +2494,12 @@ export default function App() {
           </a>
         </section>
 
-        <section className="analysis-grid" id="charts" data-reveal>
-          <section className="chart-panel">
-            <div className="panel-heading">
-              <div>
-                <p className="eyebrow">Chart</p>
-                <h2>高頻詞圖表</h2>
-              </div>
-            </div>
-            <div className="bar-chart">
-              {analysis.topWords.slice(0, 12).map((item, index) => (
-                <div className="bar-row" key={item.word} style={{ '--index': index }}>
-                  <span className="bar-row__word">
-                    <span>{item.word}</span>
-                    {showChineseGlosses && getChineseGlossForWord(item.word, nlpTokenMap) ? (
-                      <small>{getChineseGlossForWord(item.word, nlpTokenMap)}</small>
-                    ) : null}
-                  </span>
-                  <div className="bar-track">
-                    <div style={{ width: `${(item.count / maxCount) * 100}%` }} />
-                  </div>
-                  <strong>{item.count}</strong>
-                  <SavedWordButton
-                    wordData={buildSavedWordData(item, nlpTokenMap, analysis.contentWords.length)}
-                    isSaved={isSaved(buildSavedWordData(item, nlpTokenMap, analysis.contentWords.length))}
-                    onToggle={handleToggleSavedWord}
-                    compact
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="cloud-panel" aria-labelledby="word-cloud-title">
-            <div className="cloud-panel__heading">
-              <div>
-                <p className="eyebrow">Word cloud</p>
-                <h2 id="word-cloud-title">文字雲</h2>
-              </div>
-            </div>
-            <div className="word-cloud" key={cloudAnimationKey}>
-              {cloudWords.map((item, index) => (
-                <span
-                  key={item.word}
-                  aria-label={`${item.word}, ${item.count} 次`}
-                  style={{
-                    '--size': `${0.86 + (item.count / maxCount) * 1.7}rem`,
-                    '--tone': index % 5,
-                    '--index': index,
-                  }}
-                >
-                  {item.word}
-                </span>
-              ))}
-            </div>
-          </section>
-        </section>
-
-        {showActionRecommendations ? (
-          <section className="recommendations-panel" id="recommendations" data-reveal>
-            <div className="section-title">
-              <div>
-                <p className="eyebrow">Next actions</p>
-                <h2>分析後的行動建議</h2>
-              </div>
-            </div>
-            <div className="recommendation-grid">
-              {analysis.recommendations.map((item, index) => (
-                <article
-                  className="recommendation-card"
-                  key={item.id}
-                  data-priority={item.priority}
-                  style={{ '--index': index }}
-                >
-                  <div className="recommendation-card__heading">
-                    <span>{item.priority}</span>
-                    <strong>{item.title}</strong>
-                  </div>
-                  <p>{item.reason}</p>
-                  <p>{item.action}</p>
-                  {item.examples.length ? (
-                    <div className="recommendation-card__examples">
-                      {item.examples.map((example) => (
-                        <span key={example}>{example}</span>
-                      ))}
-                    </div>
-                  ) : null}
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {showTopVocabulary ? (
-          <TopVocabularyPanel
-            vocabulary={analysis.topVocabulary}
-            copyStatus={topVocabularyCopyStatus}
-            emptyMessage="貼上法文文章後，這裡會產生最多 100 個高頻詞。"
-            summary={`依 normalized word 統計文章高頻詞，已排除 stopwords；目前顯示 ${analysis.topVocabulary.length} 個詞。`}
-            onCopy={copyTopVocabulary}
-            isSaved={isSaved}
-            onToggleSavedWord={handleToggleSavedWord}
-          />
-        ) : null}
-
-        <section className="cefr-panel" id="cefr" data-reveal>
-          <div className="section-title">
-            <div>
-              <p className="eyebrow">CEFR</p>
-              <h2>CEFR 詞彙難度分析</h2>
-            </div>
-          </div>
-          {showCefrExcludedNote && analysis.cefrExcludedWordCounts.length ? (
-            <p className="cefr-panel__note">
-              已排除 {analysis.cefrExcludedWordCounts.length} 個專有名詞、縮寫或非 CEFR 詞：
-              {' '}
-              {analysis.cefrExcludedWordCounts.slice(0, 8).map(({ word }) => word).join(' · ')}
-            </p>
-          ) : null}
-          <div className="cefr-grid">
-            {analysis.cefrAnalysis.map((level) => (
-              <article className="cefr-card" key={level.level} data-level={level.level}>
-                <div className="cefr-card__heading">
-                  <strong>{level.level}</strong>
-                  <span>{level.percentage.toFixed(1)}%</span>
-                </div>
-                <div className="cefr-meter" aria-hidden="true">
-                  <div style={{ width: `${level.percentage}%` }} />
-                </div>
-                <dl className="cefr-stats">
-                  <div>
-                    <dt>詞數</dt>
-                    <dd>{level.uniqueWords}</dd>
-                  </div>
-                  <div>
-                    <dt>出現</dt>
-                    <dd>{level.totalCount}</dd>
-                  </div>
-                </dl>
-                {level.topWords.length ? (
-                  <div className="cefr-words">
-                    {level.topWords.map((item) => (
-                      <span key={item.word}>{item.word} <small>{item.count}</small></span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="empty-state">沒有詞彙</p>
-                )}
-              </article>
-            ))}
-          </div>
-          {showUnknownReview ? (
-            <div className="dictionary-builder" aria-labelledby="unknown-review-title">
-              <div className="dictionary-builder__heading">
-                <div>
-                  <p className="eyebrow">Unknown review</p>
-                  <h3 id="unknown-review-title">Unknown 詞彙檢查</h3>
-                </div>
-                <button
-                  className="dictionary-builder__copy"
-                  type="button"
-                  onClick={copyDictionaryDraft}
-                  disabled={!analysis.unknownReview.pendingDictionary.length}
-                >
-                  <Copy size={16} />
-                  複製 JSON
-                </button>
-              </div>
-              <div className="unknown-review-grid">
-                <article>
-                  <span>已排除</span>
-                  <strong>{analysis.unknownReview.excluded.length}</strong>
-                  <p>專有名詞、縮寫或非 CEFR 候選不納入難度比例。</p>
-                  {analysis.unknownReview.excluded.length ? (
-                    <div className="dictionary-builder__words">
-                      {analysis.unknownReview.excluded.map((item) => (
-                        <span key={item.word}>
-                          {item.word} <small>{item.reason}</small>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="empty-state">目前沒有明顯需要排除的詞。</p>
-                  )}
-                </article>
-                <article>
-                  <span>詞形已還原</span>
-                  <strong>{analysis.unknownReview.resolvedForms.length}</strong>
-                  <p>這些詞已透過 lemma 或字尾規則對應到 CEFR 詞彙。</p>
-                  {analysis.unknownReview.resolvedForms.length ? (
-                    <div className="dictionary-builder__words">
-                      {analysis.unknownReview.resolvedForms.map((item) => (
-                        <span key={`${item.word}-${item.normalizedWord}`}>
-                          {item.word}
-                          {' -> '}
-                          {item.normalizedWord}
-                          {' '}
-                          <small>{item.cefrLevel}</small>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="empty-state">目前沒有需要顯示的詞形還原。</p>
-                  )}
-                </article>
-                <article>
-                  <span>Unknown 診斷</span>
-                  <strong>{analysis.unknownReview.diagnostics.length}</strong>
-                  <p>逐一檢查 Unknown 詞是否像動詞變位、複數、陰陽性、標點問題或專有名詞。</p>
-                  {analysis.unknownReview.diagnostics.length ? (
-                    <div className="unknown-diagnostics">
-                      {analysis.unknownReview.diagnostics.map((item) => (
-                        <div className="unknown-diagnostic" key={item.word}>
-                          <div className="unknown-diagnostic__heading">
-                            <strong>{item.word}</strong>
-                            <small>{item.count}</small>
-                          </div>
-                          <p>
-                            Lemma:
-                            {' '}
-                            <strong>{item.likelyLemma}</strong>
-                            {item.likelyLevel ? ` (${item.likelyLevel})` : ''}
-                          </p>
-                          <div className="unknown-diagnostic__checks">
-                            {item.checks.map((check) => (
-                              <span key={`${item.word}-${check.type}`}>
-                                <strong>{check.type}</strong>
-                                {check.detail}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="empty-state">目前沒有 Unknown 詞需要診斷。</p>
-                  )}
-                </article>
-                <article>
-                  <span>待補字典</span>
-                  <strong>{analysis.unknownReview.totalPendingCount}</strong>
-                  <p>這些詞不是明顯專有名詞，也還沒有 CEFR 分級。</p>
-                  {analysis.unknownReview.pendingDictionary.length ? (
-                    <>
-                      <div className="dictionary-builder__words">
-                        {analysis.unknownReview.pendingDictionary.map((item) => (
-                          <span key={item.word}>
-                            {item.word} <small>{item.count}</small>
-                          </span>
-                        ))}
-                      </div>
-                      <pre className="dictionary-builder__json">{analysis.unknownReview.json}</pre>
-                    </>
-                  ) : (
-                    <p className="empty-state">目前沒有需要補進字典的 Unknown 詞。</p>
-                  )}
-                </article>
-              </div>
-              {dictionaryCopyStatus ? <small>{dictionaryCopyStatus}</small> : null}
-            </div>
-          ) : null}
-        </section>
-
-        <section className="patterns" id="patterns" data-reveal>
-          <div className="section-title">
-            <p className="eyebrow">Patterns</p>
-            <h2>重複句型與常見片語</h2>
-          </div>
-          <div className="pattern-grid">
-            <article>
-              <h3>論述句型</h3>
-              {analysis.patternMatches.length ? (
-                analysis.patternMatches.map((pattern) => (
-                  <div className="pattern-item" key={pattern.label}>
-                    <span>{pattern.label}</span>
-                    <strong>{pattern.count}</strong>
-                    <p>{pattern.examples.join(' · ')}</p>
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">尚未偵測到常見 B2 論述句型。</p>
-              )}
-            </article>
-
-            <article>
-              <h3>重複片語</h3>
-              {analysis.repeatedPhrases.length ? (
-                analysis.repeatedPhrases.slice(0, 10).map((item) => (
-                  <div className="phrase-row" key={item.phrase}>
-                    <span>{item.phrase}</span>
-                    <strong>{item.count}</strong>
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">重複片語需要較長文本才會出現。</p>
-              )}
-            </article>
-
-            <article>
-              <h3>重複句首</h3>
-              {analysis.sentenceStarts.length ? (
-                analysis.sentenceStarts.map((item) => (
-                  <div className="phrase-row" key={item.phrase}>
-                    <span>{item.phrase}</span>
-                    <strong>{item.count}</strong>
-                  </div>
-                ))
-              ) : (
-                <p className="empty-state">目前沒有明顯重複句首。</p>
-              )}
-            </article>
-          </div>
-        </section>
+        <aside className="summary-panel" aria-label="帳號與資料匯出">
+          <Suspense fallback={null}>
+            <AuthPanel session={session} />
+            <ExportDataPanel session={session} />
+          </Suspense>
+        </aside>
 
         {isAuthenticated ? (
           <Suspense fallback={null}>
