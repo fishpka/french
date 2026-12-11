@@ -118,24 +118,35 @@ function renderStaticBody(config, page) {
             </table>
           </section>
         ` : ''}
-        ${faqs.length ? `
-          <section class="seo-static-section" aria-labelledby="seo-static-faq">
-            <h2 id="seo-static-faq">常見問題</h2>
-            ${faqs.map((faq) => `
-              <article>
-                <h3>${escapeHtml(faq.question)}</h3>
-                <p>${escapeHtml(faq.answer)}</p>
-              </article>
-            `).join('')}
-          </section>
-        ` : ''}
-        ${guides.length ? `
-          <nav class="seo-static-section" aria-labelledby="french-guide-links">
-            <h2 id="french-guide-links">法文學習指南</h2>
-            <ul>
-              ${guides.map((guide) => `<li><a href="${escapeHtml(resolveInternalHref(config, guide.path))}">${escapeHtml(guide.content.h1)}</a></li>`).join('')}
-            </ul>
-          </nav>
+        ${faqs.length || guides.length ? `
+          <div class="learning-resources">
+            ${faqs.length ? `
+              <section class="learning-faq" aria-labelledby="${page.id}-faq">
+                <h2 id="${page.id}-faq">常見問題</h2>
+                <div class="learning-faq__items">
+                  ${faqs.map((faq, index) => `
+                    <details${index === 0 ? ' open' : ''}>
+                      <summary>${escapeHtml(faq.question)}<span aria-hidden="true"></span></summary>
+                      <p>${escapeHtml(faq.answer)}</p>
+                    </details>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+            ${guides.length ? `
+              <nav class="learning-guides" aria-labelledby="french-guide-links">
+                <h2 id="french-guide-links">快速跳轉</h2>
+                <ul>
+                  ${guides.map((guide) => `
+                    <li><a href="${escapeHtml(resolveInternalHref(config, guide.path))}">
+                      ${escapeHtml(guide.content.h1)}
+                      <span class="learning-guides__arrow" aria-hidden="true">→</span>
+                    </a></li>
+                  `).join('')}
+                </ul>
+              </nav>
+            ` : ''}
+          </div>
         ` : ''}
       </main>
     </div>

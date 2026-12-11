@@ -538,35 +538,39 @@ function MyVocabularyPage({
   );
 }
 
-function FrenchGuideLinks({ pageId }) {
-  return (
-    <nav className="seo-landing-section" aria-labelledby="french-guide-links">
-      <h2 id="french-guide-links">法文學習指南</h2>
-      <ul className="french-guide-links">
-        {getRelatedGuides(pageId).map((guide) => (
-          <li key={guide.id}><a href={getInternalHref(guide.id)}>{guide.content.h1}</a></li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-function PageFaq({ pageId }) {
-  const faqs = getPageById(pageId).content?.faqs;
-  if (!faqs?.length) return null;
+function LearningResources({ pageId }) {
+  const faqs = getPageById(pageId).content?.faqs || [];
+  const guides = getRelatedGuides(pageId);
 
   return (
-    <section className="seo-landing-section" aria-labelledby={`${pageId}-faq`}>
-      <h2 id={`${pageId}-faq`}>常見問題</h2>
-      <div className="seo-landing-faqs">
-        {faqs.map(({ question, answer }) => (
-          <article key={question}>
-            <h3>{question}</h3>
-            <p>{answer}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+    <div className="learning-resources">
+      {faqs.length > 0 && (
+        <section className="learning-faq" aria-labelledby={`${pageId}-faq`}>
+          <h2 id={`${pageId}-faq`}>常見問題</h2>
+          <div className="learning-faq__items">
+            {faqs.map(({ question, answer }, index) => (
+              <details key={question} open={index === 0}>
+                <summary>{question}<span aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+      <nav className="learning-guides" aria-labelledby="french-guide-links">
+        <h2 id="french-guide-links">快速跳轉</h2>
+        <ul>
+          {guides.map((guide) => (
+            <li key={guide.id}>
+              <a href={getInternalHref(guide.id)}>
+                {guide.content.h1}
+                <span className="learning-guides__arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }
 
@@ -617,8 +621,7 @@ function SeoLandingPage({ page, savedCount = 0 }) {
           </section>
         ) : null}
 
-        <PageFaq pageId={page.id} />
-        <FrenchGuideLinks pageId={page.id} />
+        <LearningResources pageId={page.id} />
       </main>
     </>
   );
@@ -2044,8 +2047,7 @@ export default function App() {
             )}
           </section>
 
-          <PageFaq pageId="top-100-mots" />
-          <FrenchGuideLinks pageId="top-100-mots" />
+          <LearningResources pageId="top-100-mots" />
           <footer className="site-footer">
             <a href={`${homePagePath}#analyzer`}>回到主分析器</a>
             <a href={homePagePath}>French 詞頻分析器</a>
@@ -2534,8 +2536,7 @@ export default function App() {
           </Suspense>
         ) : null}
 
-        <PageFaq pageId="home" />
-        <FrenchGuideLinks pageId="home" />
+        <LearningResources pageId="home" />
         <footer className="site-footer">
           <span>聯絡信箱</span>
           <a href="mailto:fishpka@hotmail.com">fishpka@hotmail.com</a>
