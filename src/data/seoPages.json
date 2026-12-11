@@ -8,12 +8,9 @@
     {
       "id": "home",
       "path": "/",
-      "title": "French 詞頻分析器｜法文詞頻、CEFR 與句型分析工具",
-      "description": "French 是法文詞頻與 CEFR 詞彙分析工具，可分析法文文章、作文與口說稿，整理高頻詞、重複片語、常見句型、Unknown 詞與詞彙難度。",
-      "keywords": "法文詞頻, 法文 CEFR, 法文分析, French word frequency, 法文作文, 法文學習, 法文片語, 詞頻分析, B1, B2, C1, C2",
-      "changefreq": "weekly",
-      "priority": "1.0",
-      "lastmod": "2026-08-10",
+      "title": "法文詞頻分析器｜CEFR 分級、片語與句型｜French",
+      "description": "貼上法文文章、作文或口說稿，免費分析常用單字、A1 到 C2 詞彙分布，以及重複片語和句型。基本分析免登入。",
+      "lastmod": "2026-12-11",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" }
       ],
@@ -32,7 +29,7 @@
         "faqs": [
           {
             "question": "French 詞頻分析器會儲存我的文章嗎？",
-            "answer": "匿名使用者可以直接分析文字，網站不會為了全站統計儲存完整文章內容、Email、IP 或可識別資訊。"
+            "answer": "基本分析可直接在瀏覽器執行。登入後可選擇儲存分析紀錄，排行榜只公開彙整後的詞彙統計。"
           },
           {
             "question": "CEFR 詞彙難度如何使用？",
@@ -46,11 +43,8 @@
       "path": "/top-100-mots/",
       "legacyQuery": "?page=top-100-mots",
       "title": "Top 100 mots français｜全站法文高頻詞與 CEFR 等級",
-      "description": "查看 French 使用者最常分析的 100 個法文詞，依出現次數排序並標示 CEFR 等級。資料僅彙整匿名 normalized word 統計，不公開原文或使用者資訊。",
-      "keywords": "Top 100 mots français, 法文高頻詞, 法文常用詞, French vocabulary, CEFR vocabulary, 法文詞彙表",
-      "changefreq": "daily",
-      "priority": "0.8",
-      "lastmod": "2026-08-10",
+      "description": "查看法文高頻詞示例與 CEFR 等級。登入後可看完整 Top 100 排行榜、各詞出現次數與詞性。",
+      "lastmod": "2026-12-11",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "Top 100 mots français", "path": "/top-100-mots/" }
@@ -91,9 +85,6 @@
       "path": "/my-vocabulary/",
       "title": "我的生字｜French 個人收藏單字",
       "description": "查看你在 French 法文詞頻分析中收藏的個人生字。此頁僅使用本機瀏覽器資料，不會公開或索引。",
-      "keywords": "我的生字, 法文收藏單字, French vocabulary",
-      "changefreq": "monthly",
-      "priority": "0.1",
       "lastmod": "2026-08-10",
       "index": false,
       "breadcrumb": [
@@ -120,9 +111,6 @@
       "path": "/cefr-vocabulaire/",
       "title": "法文 CEFR 詞彙分析｜A1 到 C2 單字難度檢查",
       "description": "用 French 檢查法文文章中的 A1、A2、B1、B2、C1、C2 與 Unknown 詞彙分布，快速掌握文本難度與複習重點。",
-      "keywords": "法文 CEFR, CEFR vocabulary, 法文單字難度, A1 A2 B1 B2 C1 C2, 法文詞彙分析",
-      "changefreq": "monthly",
-      "priority": "0.7",
       "lastmod": "2026-08-10",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
@@ -157,9 +145,6 @@
       "path": "/analyse-redaction-francaise/",
       "title": "法文作文詞頻分析｜找出高頻詞、重複片語與句型",
       "description": "貼上法文作文或口說稿，French 會整理高頻詞、重複片語、常見句首與 CEFR 難度，協助修稿與提升表達多樣性。",
-      "keywords": "法文作文分析, 法文作文修改, 法文詞頻分析, 法文口說稿, 法文句型",
-      "changefreq": "monthly",
-      "priority": "0.7",
       "lastmod": "2026-08-10",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
@@ -194,9 +179,6 @@
       "path": "/mots-francais-frequents/",
       "title": "法文常用詞整理｜用詞頻找出優先學習單字",
       "description": "French 透過 normalized word 與詞頻排序，協助法文學習者從文章中找出最常出現、最值得優先複習的核心單字。",
-      "keywords": "法文常用詞, 法文高頻詞, mots français fréquents, 法文單字表, 法文學習",
-      "changefreq": "monthly",
-      "priority": "0.65",
       "lastmod": "2026-08-10",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
@@ -231,9 +213,6 @@
       "path": "/structures-phrases-francaises/",
       "title": "法文句型與片語分析｜找出重複句首、轉折與論述結構",
       "description": "French 會檢查法文文本中的重複片語、常見句首與論述句型，幫助作文和口說稿避免表達單調。",
-      "keywords": "法文句型, 法文片語, 法文作文句型, 法文論述句型, 重複片語分析",
-      "changefreq": "monthly",
-      "priority": "0.65",
       "lastmod": "2026-08-10",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },

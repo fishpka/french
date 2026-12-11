@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getAbsoluteUrl, readSeoConfig, repoPaths } from './seoConfig.mjs';
+import { readSeoConfig, repoPaths } from './seoConfig.mjs';
+import { getAbsoluteUrl } from '../src/seoShared.mjs';
 
 const config = readSeoConfig();
 const indexedPages = config.pages.filter((page) => page.index !== false);
@@ -8,10 +9,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${indexedPages.map((page) => `  <url>
     <loc>${getAbsoluteUrl(config, page)}</loc>
-    <lastmod>${page.lastmod || new Date().toISOString().slice(0, 10)}</lastmod>
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
-  </url>`).join('\n')}
+${page.lastmod ? `    <lastmod>${page.lastmod}</lastmod>\n` : ''}  </url>`).join('\n')}
 </urlset>
 `;
 

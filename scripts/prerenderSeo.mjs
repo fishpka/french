@@ -1,15 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  buildFaqSchema,
   buildBreadcrumbSchema,
   buildPageSchema,
   getAbsoluteUrl,
   getAssetUrl,
-  readSeoConfig,
-  repoPaths,
+  getGuidePages,
   trimSlashes,
-} from './seoConfig.mjs';
+} from '../src/seoShared.mjs';
+import { readSeoConfig, repoPaths } from './seoConfig.mjs';
 
 function escapeHtml(value) {
   return String(value)
@@ -38,12 +37,9 @@ function renderHead(html, config, page) {
 
   output = output.replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(page.title)}</title>`);
   output = replaceOrInsert(output, /<meta\s+name="description"[^>]*>/, `<meta name="description" content="${escapeHtml(page.description)}" />`);
-  output = replaceOrInsert(output, /<meta\s+name="keywords"[^>]*>/, `<meta name="keywords" content="${escapeHtml(page.keywords)}" />`);
   const robotsContent = page.index === false ? 'noindex, follow' : 'index, follow, max-image-preview:large';
   output = replaceOrInsert(output, /<meta\s+name="robots"[^>]*>/, `<meta name="robots" content="${robotsContent}" />`);
   output = replaceOrInsert(output, /<link\s+rel="canonical"[^>]*>/, `<link rel="canonical" href="${canonicalUrl}" />`);
-  output = replaceOrInsert(output, /<link\s+rel="alternate"\s+hreflang="zh-Hant"[^>]*>/, `<link rel="alternate" hreflang="zh-Hant" href="${canonicalUrl}" />`);
-  output = replaceOrInsert(output, /<link\s+rel="alternate"\s+hreflang="x-default"[^>]*>/, `<link rel="alternate" hreflang="x-default" href="${canonicalUrl}" />`);
 
   output = replaceOrInsert(output, /<meta\s+property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
   output = replaceOrInsert(output, /<meta\s+property="og:description"[^>]*>/, `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
@@ -54,15 +50,17 @@ function renderHead(html, config, page) {
   output = replaceOrInsert(output, /<meta\s+name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
   output = replaceOrInsert(output, /<meta\s+name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${imageUrl}" />`);
 
-  const schemas = [
-    buildPageSchema(config, page),
-    buildBreadcrumbSchema(config, page),
-    buildFaqSchema(page),
-  ].filter(Boolean);
-  const schema = JSON.stringify(schemas);
+  const schemaScript = (id, value) => {
+    const data = JSON.stringify(value).replaceAll('<', '\\u003c');
+    return `<script id="${id}" type="application/ld+json">${data}</script>`;
+  };
+  const schemas = [schemaScript('seo-page-schema', buildPageSchema(config, page))];
+  if (page.breadcrumb.length > 1) {
+    schemas.push(schemaScript('seo-breadcrumb-schema', buildBreadcrumbSchema(config, page)));
+  }
   output = output.replace(
-    /<script(?:\s+id="seo-page-schema")?\s+type="application\/ld\+json">.*?<\/script>/s,
-    `<script id="seo-page-schema" type="application/ld+json">${schema}</script>`,
+    /<script id="seo-page-schema" type="application\/ld\+json">.*?<\/script>/s,
+    () => schemas.join('\n    '),
   );
 
   return output;
@@ -74,15 +72,17 @@ function renderStaticBody(config, page) {
   const faqs = content.faqs || [];
   const previewRows = content.previewRows || [];
   const ctaHref = resolveInternalHref(config, content.ctaHref || page.path);
+  const hasCta = content.ctaLabel && ctaHref !== resolveInternalHref(config, page.path);
+  const guides = page.index === false ? [] : getGuidePages(config, page.id);
 
   return `
     <div id="root">
       <main class="seo-static-page" aria-labelledby="seo-static-title">
-        <section class="seo-static-hero">
+        <section class="seo-static-hero"${page.id === 'home' ? ' id="analyzer"' : ''}>
           ${content.eyebrow ? `<p class="seo-static-eyebrow">${escapeHtml(content.eyebrow)}</p>` : ''}
           <h1 id="seo-static-title">${escapeHtml(content.h1 || page.title)}</h1>
           <p>${escapeHtml(content.intro || page.description)}</p>
-          ${content.ctaLabel ? `<a class="seo-static-cta" href="${escapeHtml(ctaHref)}">${escapeHtml(content.ctaLabel)}</a>` : ''}
+          ${hasCta ? `<a class="seo-static-cta" href="${escapeHtml(ctaHref)}">${escapeHtml(content.ctaLabel)}</a>` : ''}
         </section>
         ${benefits.length ? `
           <section class="seo-static-section" aria-labelledby="seo-static-benefits">
@@ -94,11 +94,11 @@ function renderStaticBody(config, page) {
         ` : ''}
         ${previewRows.length ? `
           <section class="seo-static-section" aria-labelledby="seo-static-preview">
-            <h2 id="seo-static-preview">功能預覽</h2>
+            <h2 id="seo-static-preview">法文單字示例</h2>
+            <p>下表用來示範詞性和 CEFR 欄位。登入後可查看實際排行榜。</p>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">排名</th>
                   <th scope="col">Normalized word</th>
                   <th scope="col">詞性</th>
                   <th scope="col">CEFR</th>
@@ -108,8 +108,7 @@ function renderStaticBody(config, page) {
               <tbody>
                 ${previewRows.map((row) => `
                   <tr>
-                    <td>${escapeHtml(row.rank)}</td>
-                    <td>${escapeHtml(row.word)}</td>
+                    <td lang="fr">${escapeHtml(row.word)}</td>
                     <td>${escapeHtml(row.partOfSpeech)}</td>
                     <td>${escapeHtml(row.cefrLevel)}</td>
                     <td>登入後查看</td>
@@ -130,6 +129,14 @@ function renderStaticBody(config, page) {
             `).join('')}
           </section>
         ` : ''}
+        ${guides.length ? `
+          <nav class="seo-static-section" aria-labelledby="french-guide-links">
+            <h2 id="french-guide-links">法文學習指南</h2>
+            <ul>
+              ${guides.map((guide) => `<li><a href="${escapeHtml(resolveInternalHref(config, guide.path))}">${escapeHtml(guide.content.h1)}</a></li>`).join('')}
+            </ul>
+          </nav>
+        ` : ''}
       </main>
     </div>
   `;
@@ -139,26 +146,6 @@ function renderBody(html, config, page) {
   return html.replace(/<div id="root"><\/div>/, renderStaticBody(config, page));
 }
 
-function prioritizeStylesheets(html) {
-  const stylesheetLinks = html.match(/^\s*<link\s+rel="stylesheet"[^>]*>\s*$/gm);
-  if (!stylesheetLinks?.length) return html;
-
-  let output = html;
-  stylesheetLinks.forEach((link) => {
-    output = output.replace(link, '');
-  });
-
-  const insertion = stylesheetLinks
-    .map((link) => {
-      const trimmed = link.trim();
-      return trimmed.includes('onload=')
-        ? trimmed
-        : trimmed.replace(/>$/, ' onload="window.__markAppCssReady?.()">');
-    })
-    .join('\n    ');
-  return output.replace(/(\s*<script\s+type="module")/, `\n    ${insertion}\n$1`);
-}
-
 const config = readSeoConfig();
 const sourceHtml = fs.readFileSync(path.join(repoPaths.distDir, 'index.html'), 'utf8');
 const homePage = config.pages.find((page) => page.path === '/');
@@ -166,7 +153,7 @@ const homePage = config.pages.find((page) => page.path === '/');
 if (homePage) {
   fs.writeFileSync(
     path.join(repoPaths.distDir, 'index.html'),
-    prioritizeStylesheets(renderBody(renderHead(sourceHtml, config, homePage), config, homePage)),
+    renderBody(renderHead(sourceHtml, config, homePage), config, homePage),
   );
 }
 
@@ -177,7 +164,7 @@ config.pages
     fs.mkdirSync(pageDir, { recursive: true });
     fs.writeFileSync(
       path.join(pageDir, 'index.html'),
-      prioritizeStylesheets(renderBody(renderHead(sourceHtml, config, page), config, page)),
+      renderBody(renderHead(sourceHtml, config, page), config, page),
     );
   });
 

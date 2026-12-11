@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Copy, Heart, Lock, RefreshCcw, Trash2, UserPlus } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import { getAnalysisHistory, getGlobalTopWords } from './lib/analysisPersistence.js';
@@ -10,7 +10,7 @@ import {
 } from './lib/analytics.js';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
 import { getWordId, useSavedWords } from './lib/savedWords.js';
-import { applySeoMetadata, getInternalHref, getPageById, getPageIdFromLocation } from './seo.js';
+import { applySeoMetadata, getInternalHref, getPageById, getPageIdFromLocation, getRelatedGuides } from './seo.js';
 
 const AuthPanel = lazy(() => import('./components/AuthPanel.jsx'));
 const ExportDataPanel = lazy(() => import('./components/ExportDataPanel.jsx'));
@@ -538,10 +538,41 @@ function MyVocabularyPage({
   );
 }
 
+function FrenchGuideLinks({ pageId }) {
+  return (
+    <nav className="seo-landing-section" aria-labelledby="french-guide-links">
+      <h2 id="french-guide-links">法文學習指南</h2>
+      <ul className="french-guide-links">
+        {getRelatedGuides(pageId).map((guide) => (
+          <li key={guide.id}><a href={getInternalHref(guide.id)}>{guide.content.h1}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function PageFaq({ pageId }) {
+  const faqs = getPageById(pageId).content?.faqs;
+  if (!faqs?.length) return null;
+
+  return (
+    <section className="seo-landing-section" aria-labelledby={`${pageId}-faq`}>
+      <h2 id={`${pageId}-faq`}>常見問題</h2>
+      <div className="seo-landing-faqs">
+        {faqs.map(({ question, answer }) => (
+          <article key={question}>
+            <h3>{question}</h3>
+            <p>{answer}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function SeoLandingPage({ page, savedCount = 0 }) {
   const content = page.content || {};
   const benefits = content.benefits || [];
-  const faqs = content.faqs || [];
   const savedWordsLabel = savedCount ? `我的生字 ${savedCount}` : '我的生字';
 
   return (
@@ -586,22 +617,8 @@ function SeoLandingPage({ page, savedCount = 0 }) {
           </section>
         ) : null}
 
-        {faqs.length ? (
-          <section className="seo-landing-section" aria-labelledby={`${page.id}-faq`} data-reveal>
-            <div className="section-title">
-              <span>02</span>
-              <h2 id={`${page.id}-faq`}>常見問題</h2>
-            </div>
-            <div className="seo-landing-faqs">
-              {faqs.map((faq) => (
-                <article key={faq.question}>
-                  <h3>{faq.question}</h3>
-                  <p>{faq.answer}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <PageFaq pageId={page.id} />
+        <FrenchGuideLinks pageId={page.id} />
       </main>
     </>
   );
@@ -1586,10 +1603,6 @@ export default function App() {
         )),
       ];
 
-  useLayoutEffect(() => {
-    window.__markAppMounted?.();
-  }, []);
-
   useEffect(() => {
     applySeoMetadata(page);
   }, [page]);
@@ -2031,6 +2044,8 @@ export default function App() {
             )}
           </section>
 
+          <PageFaq pageId="top-100-mots" />
+          <FrenchGuideLinks pageId="top-100-mots" />
           <footer className="site-footer">
             <a href={`${homePagePath}#analyzer`}>回到主分析器</a>
             <a href={homePagePath}>French 詞頻分析器</a>
@@ -2069,8 +2084,8 @@ export default function App() {
       <Navbar brand="French" brandHref={homePagePath} ctaHref="#analyzer" links={navLinks} />
       <main className="app-shell" id="home">
         <section className="analyzer-heading">
-          <h1>法文文章分析</h1>
-          <p>貼上法文作文、口說稿或文章，找出高頻詞、重複句型和 CEFR 詞彙分布。</p>
+          <h1>{getPageById('home').content.h1}</h1>
+          <p>{getPageById('home').content.intro}</p>
         </section>
 
         <section className="workspace analyzer-workspace" id="analyzer" aria-labelledby="article-title">
@@ -2519,8 +2534,9 @@ export default function App() {
           </Suspense>
         ) : null}
 
+        <PageFaq pageId="home" />
+        <FrenchGuideLinks pageId="home" />
         <footer className="site-footer">
-          <a href={topVocabularyPagePath}>Top 100法文單字</a>
           <span>聯絡信箱</span>
           <a href="mailto:fishpka@hotmail.com">fishpka@hotmail.com</a>
         </footer>
