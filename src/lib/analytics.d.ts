@@ -21,7 +21,10 @@ export type AnalyticsEventName =
   | 'export_csv_click'
   | 'save_word'
   | 'remove_saved_word'
-  | 'view_saved_words';
+  | 'view_saved_words'
+  | 'french_lesson_started'
+  | 'french_lesson_audio_played'
+  | 'french_lesson_quiz_completed';
 
 export type UserStatus = 'anonymous' | 'logged_in';
 export type AuthState = 'logged_out' | 'authenticated';
@@ -69,6 +72,9 @@ export interface AnalyticsEventDataMap {
   save_word: { word: string; cefr?: CefrLevel; source: 'analysis' };
   remove_saved_word: { word: string; cefr?: CefrLevel };
   view_saved_words: { saved_count: number };
+  french_lesson_started: { cefr: CefrLevel };
+  french_lesson_audio_played: { cefr: CefrLevel; audio_kind: 'word' | 'example' };
+  french_lesson_quiz_completed: { cefr: CefrLevel };
 }
 
 export const ANALYTICS_EVENTS: Readonly<Record<string, AnalyticsEventName>>;

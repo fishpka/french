@@ -22,6 +22,9 @@ export const ANALYTICS_EVENTS = Object.freeze({
   SAVE_WORD: 'save_word',
   REMOVE_SAVED_WORD: 'remove_saved_word',
   VIEW_SAVED_WORDS: 'view_saved_words',
+  FRENCH_LESSON_STARTED: 'french_lesson_started',
+  FRENCH_LESSON_AUDIO_PLAYED: 'french_lesson_audio_played',
+  FRENCH_LESSON_QUIZ_COMPLETED: 'french_lesson_quiz_completed',
 });
 
 const allowedEventProperties = Object.freeze({
@@ -53,6 +56,9 @@ const allowedEventProperties = Object.freeze({
   [ANALYTICS_EVENTS.SAVE_WORD]: new Set(['word', 'cefr', 'source']),
   [ANALYTICS_EVENTS.REMOVE_SAVED_WORD]: new Set(['word', 'cefr']),
   [ANALYTICS_EVENTS.VIEW_SAVED_WORDS]: new Set(['saved_count']),
+  [ANALYTICS_EVENTS.FRENCH_LESSON_STARTED]: new Set(['cefr']),
+  [ANALYTICS_EVENTS.FRENCH_LESSON_AUDIO_PLAYED]: new Set(['cefr', 'audio_kind']),
+  [ANALYTICS_EVENTS.FRENCH_LESSON_QUIZ_COMPLETED]: new Set(['cefr']),
 });
 
 const sensitiveKeyPattern = /email|mail|user.?id|uuid|token|secret|password|ip|address|content|text|article|raw|session/i;
@@ -74,6 +80,7 @@ function isSensitiveValue(value) {
 }
 
 function normalizeEventValue(key, value) {
+  if (key === 'audio_kind') return value === 'word' || value === 'example' ? value : undefined;
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
   if (typeof value !== 'string') return undefined;

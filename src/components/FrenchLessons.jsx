@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
+import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
 
-function Lesson({ lesson, onNext, titleRef }) {
+function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
   const audioRef = useRef(null);
   const [clip, setClip] = useState(null);
   const [audioError, setAudioError] = useState(false);
@@ -33,7 +34,19 @@ function Lesson({ lesson, onNext, titleRef }) {
       if (audio.getAttribute('src') !== source || error.name === 'AbortError') return;
       setClip(null);
       setAudioError(true);
+      return;
     }
+
+    if (audioRef.current === audio && audio.getAttribute('src') === source && !audio.paused) {
+      onAudioPlayed(lesson.level, id === 'example' ? 'example' : 'word');
+    }
+  }
+
+  function submitQuiz(event) {
+    event.preventDefault();
+    if (choice === null) return;
+    setSubmitted(true);
+    onQuizCompleted(lesson.level);
   }
 
   function audioButton(id, term) {
@@ -106,7 +119,7 @@ function Lesson({ lesson, onNext, titleRef }) {
           <h3 id="lesson-quiz">快速自測</h3>
           <span>1 分鐘</span>
         </header>
-        <form onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }}>
+        <form onSubmit={submitQuiz}>
           <fieldset className="lesson-quiz">
             <legend>{quiz.prompt}</legend>
             {quiz.options.map((option, index) => (
@@ -141,6 +154,27 @@ function Lesson({ lesson, onNext, titleRef }) {
 export default function FrenchLessons({ content }) {
   const [selected, setSelected] = useState(0);
   const titleRef = useRef(null);
+  const startedLevels = useRef(new Set());
+  const completedLevels = useRef(new Set());
+
+  function trackLessonStart(cefr) {
+    if (startedLevels.current.has(cefr)) return;
+    startedLevels.current.add(cefr);
+    trackEvent(ANALYTICS_EVENTS.FRENCH_LESSON_STARTED, { cefr });
+  }
+
+  function trackLessonAudio(cefr, audioKind) {
+    trackLessonStart(cefr);
+    trackEvent(ANALYTICS_EVENTS.FRENCH_LESSON_AUDIO_PLAYED, { cefr, audio_kind: audioKind });
+  }
+
+  function trackQuizCompletion(cefr) {
+    trackLessonStart(cefr);
+    if (completedLevels.current.has(cefr)) return;
+    completedLevels.current.add(cefr);
+    trackEvent(ANALYTICS_EVENTS.FRENCH_LESSON_QUIZ_COMPLETED, { cefr });
+  }
+
   const nextLesson = selected + 1 < frenchLessons.length ? () => {
     setSelected(selected + 1);
     requestAnimationFrame(() => titleRef.current?.focus());
@@ -165,7 +199,14 @@ export default function FrenchLessons({ content }) {
           </button>
         ))}
       </div>
-      <Lesson key={frenchLessons[selected].id} lesson={frenchLessons[selected]} onNext={nextLesson} titleRef={titleRef} />
+      <Lesson
+        key={frenchLessons[selected].id}
+        lesson={frenchLessons[selected]}
+        onNext={nextLesson}
+        titleRef={titleRef}
+        onAudioPlayed={trackLessonAudio}
+        onQuizCompleted={trackQuizCompletion}
+      />
     </main>
   );
 }
