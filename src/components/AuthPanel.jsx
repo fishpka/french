@@ -1,9 +1,11 @@
 import { LogIn, LogOut, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js';
 
 export default function AuthPanel({ session }) {
+  const panelId = useId();
+  const titleId = `${panelId}-title`;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState('');
@@ -65,10 +67,10 @@ export default function AuthPanel({ session }) {
 
   if (!isSupabaseConfigured) {
     return (
-      <section className="auth-panel" aria-labelledby="auth-title">
+      <section className="auth-panel" aria-labelledby={titleId}>
         <div>
           <p className="eyebrow">Account</p>
-          <h2 id="auth-title">Supabase 尚未設定</h2>
+          <h2 id={titleId}>Supabase 尚未設定</h2>
         </div>
         <p>請在 `.env` 設定 `VITE_SUPABASE_URL` 與 `VITE_SUPABASE_ANON_KEY` 後重新啟動 dev server。</p>
       </section>
@@ -77,62 +79,68 @@ export default function AuthPanel({ session }) {
 
   if (userEmail) {
     return (
-      <section className="auth-panel" aria-labelledby="auth-title">
+      <section className="auth-panel" aria-labelledby={titleId}>
         <div>
           <p className="eyebrow">Account</p>
-          <h2 id="auth-title">已登入</h2>
+          <h2 id={titleId}>已登入</h2>
           <p>{userEmail}</p>
         </div>
         <button type="button" onClick={signOut} disabled={isLoading}>
           <LogOut size={16} />
           登出
         </button>
-        {status ? <small>{status}</small> : null}
+        {status ? <small role="status">{status}</small> : null}
       </section>
     );
   }
 
   return (
-    <section className="auth-panel" aria-labelledby="auth-title">
+    <section className="auth-panel" aria-labelledby={titleId}>
       <div>
         <p className="eyebrow">Account</p>
-        <h2 id="auth-title">登入以追蹤進步</h2>
+        <h2 id={titleId}>登入以追蹤進步</h2>
       </div>
-      <form onSubmit={(event) => authenticate(event, 'sign-in')}>
-        <label>
-          <Mail size={15} />
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Email"
-            autoComplete="email"
-            required
-          />
-        </label>
-        <label>
-          <LogIn size={15} />
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
+      <form onSubmit={(event) => authenticate(event, event.nativeEvent.submitter?.value || 'sign-in')}>
+        <div className="auth-panel__field">
+          <label htmlFor={`${panelId}-email`}>Email</label>
+          <div className="auth-panel__input">
+            <Mail size={15} aria-hidden="true" />
+            <input
+              id={`${panelId}-email`}
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              required
+            />
+          </div>
+        </div>
+        <div className="auth-panel__field">
+          <label htmlFor={`${panelId}-password`}>密碼</label>
+          <div className="auth-panel__input">
+            <LogIn size={15} aria-hidden="true" />
+            <input
+              id={`${panelId}-password`}
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+        </div>
         <div className="auth-panel__actions">
-          <button type="submit" disabled={isLoading}>
-            <LogIn size={16} />
+          <button type="submit" value="sign-in" disabled={isLoading}>
+            <LogIn size={16} aria-hidden="true" />
             登入
           </button>
-          <button type="button" onClick={(event) => authenticate(event, 'sign-up')} disabled={isLoading}>
+          <button type="submit" value="sign-up" className="auth-panel__signup" disabled={isLoading}>
             註冊
           </button>
         </div>
       </form>
-      <p>輸入 Email 與密碼，點擊「註冊」按鈕，並完成電子郵件驗證，即可成功註冊。</p>
-      {status ? <small>{status}</small> : null}
+      <p>註冊後請到信箱完成驗證。</p>
+      {status ? <small role="status">{status}</small> : null}
     </section>
   );
 }

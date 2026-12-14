@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, Heart, Lock, RefreshCcw, Trash2, UserPlus } from 'lucide-react';
+import { ArrowRight, CircleAlert, ClipboardPaste, Copy, Heart, Lock, RefreshCcw, Trash2, UserPlus } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import { getAnalysisHistory, getGlobalTopWords } from './lib/analysisPersistence.js';
 import {
@@ -518,6 +518,32 @@ function MyVocabularyPage({
         )}
       </main>
     </>
+  );
+}
+
+function AnalyzerPreview() {
+  return (
+    <section className="analyzer-preview" aria-labelledby="analyzer-preview-title">
+      <header>
+        <h2 id="analyzer-preview-title">你會得到什麼</h2>
+        <span>示意結果</span>
+      </header>
+      <div className="analyzer-preview__grid">
+        <article>
+          <h3>分析摘要</h3>
+          <p><strong>120</strong> 個分析詞 <span aria-hidden="true">·</span> <strong>8</strong> 句</p>
+        </article>
+        <article>
+          <h3>CEFR 詞彙分布</h3>
+          <div className="analyzer-preview__meter" aria-hidden="true"><span /><span /><span /></div>
+          <p>A1–A2 55% <span aria-hidden="true">·</span> B1–B2 35% <span aria-hidden="true">·</span> 其他 10%</p>
+        </article>
+        <article>
+          <h3>常用句型</h3>
+          <p><strong lang="fr">Je pense que…</strong> <span aria-hidden="true">·</span> 重複 3 次</p>
+        </article>
+      </div>
+    </section>
   );
 }
 
@@ -1485,6 +1511,9 @@ function analyzeText(text, nlpTokenMap = new Map()) {
 
 export default function App() {
   const [text, setText] = useState('');
+  const [pasteStatus, setPasteStatus] = useState('');
+  const [isPasting, setIsPasting] = useState(false);
+  const draftWordCount = useMemo(() => text.match(createWordPattern())?.length ?? 0, [text]);
   const [submittedText, setSubmittedText] = useState('');
   const [analysisRequest, setAnalysisRequest] = useState(0);
   const [analysisError, setAnalysisError] = useState('');
@@ -1843,8 +1872,39 @@ export default function App() {
 
   const updateDraft = (value) => {
     setText(value);
+    setPasteStatus('');
     setAnalysisError('');
     setOpenFinding(null);
+  };
+
+  const pasteDraft = async () => {
+    setIsPasting(true);
+    setPasteStatus('');
+    try {
+      const pasted = (await navigator.clipboard.readText()).replace(/\r\n?/g, '\n');
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (!pasted) {
+        setPasteStatus('剪貼簿沒有文字。');
+        editor.focus();
+        return;
+      }
+
+      const { value, selectionStart, selectionEnd } = editor;
+      updateDraft(value.slice(0, selectionStart) + pasted + value.slice(selectionEnd));
+      const caret = selectionStart + pasted.length;
+      requestAnimationFrame(() => {
+        if (editorRef.current !== editor) return;
+        editor.focus();
+        editor.setSelectionRange(caret, caret);
+      });
+      setPasteStatus('已貼上文字。');
+    } catch {
+      editorRef.current?.focus();
+      setPasteStatus('無法讀取剪貼簿，請在輸入框使用系統的貼上功能。');
+    } finally {
+      setIsPasting(false);
+    }
   };
 
   const handleAnalysisRequest = (value) => {
@@ -2068,7 +2128,7 @@ export default function App() {
                 <h2 id="article-title"><label htmlFor="article-text">文章文本</label></h2>
               </div>
               <div className="button-row">
-                <button type="button" onClick={() => handleAnalysisRequest(text)} disabled={!frenchDataVersion}>
+                <button className="analyzer-run" type="button" onClick={() => handleAnalysisRequest(text)} disabled={!frenchDataVersion}>
                   分析
                 </button>
                 <button type="button" disabled={!frenchDataVersion}
@@ -2103,16 +2163,31 @@ export default function App() {
               ref={editorRef}
               lang="fr"
               aria-invalid={Boolean(analysisError)}
-              aria-describedby={analysisError ? 'analysis-error' : undefined}
+              aria-describedby={analysisError ? 'draft-word-count analysis-error' : 'draft-word-count'}
               value={text}
               onChange={(event) => updateDraft(event.target.value)}
               spellCheck="false"
               placeholder="貼上你的法文文章、作文或口說稿..."
             />
-            {analysisError ? <p id="analysis-error" role="alert">{analysisError}</p> : null}
+            {analysisError && (
+              <p className="analyzer-error" id="analysis-error" role="alert">
+                <CircleAlert size={19} aria-hidden="true" />
+                {analysisError}
+              </p>
+            )}
+            <div className="analyzer-editor-tools">
+              <button type="button" className="analyzer-paste" onClick={pasteDraft} disabled={isPasting}>
+                <ClipboardPaste size={16} aria-hidden="true" />
+                {isPasting ? '讀取剪貼簿…' : '貼上'}
+              </button>
+              <p id="draft-word-count">{draftWordCount.toLocaleString('zh-TW')} 字（法文單字）</p>
+            </div>
+            <p className="analyzer-paste-status" role="status">{pasteStatus}</p>
             {submittedText && !hasCurrentAnalysis ? <p role="status">文章已修改，按「分析」更新結果。</p> : null}
           </div>
         </section>
+
+        {!text.trim() && <AnalyzerPreview />}
 
         {hasCurrentAnalysis ? (
           <div className="analysis-results">
@@ -2167,19 +2242,20 @@ export default function App() {
                   <div>
                     <p className="eyebrow">Chart</p>
                     <h2>高頻詞圖表</h2>
+                    <p className="chart-caption">出現次數越多，長條越長、色彩越深。</p>
                   </div>
                 </div>
                 <div className="bar-chart">
-                  {analysis.topWords.slice(0, 12).map((item, index) => (
-                    <div className="bar-row" key={item.word} style={{ '--index': index }}>
+                  {analysis.topWords.slice(0, 12).map((item) => (
+                    <div className="bar-row" key={item.word}>
                       <span className="bar-row__word">
                         <span>{item.word}</span>
                         {showChineseGlosses && getChineseGlossForWord(item.word, nlpTokenMap) ? (
                           <small>{getChineseGlossForWord(item.word, nlpTokenMap)}</small>
                         ) : null}
                       </span>
-                      <div className="bar-track">
-                        <div style={{ width: `${(item.count / maxCount) * 100}%` }} />
+                      <div className="bar-track" aria-hidden="true">
+                        <div style={{ '--frequency': `${(item.count / maxCount) * 100}%` }} />
                       </div>
                       <strong>{item.count}</strong>
                       <SavedWordButton
@@ -2493,12 +2569,14 @@ export default function App() {
           </a>
         </section>
 
-        <aside className="summary-panel" aria-label="帳號與資料匯出">
-          <Suspense fallback={null}>
-            <AuthPanel session={session} />
-            <ExportDataPanel session={session} />
-          </Suspense>
-        </aside>
+        {isAuthenticated && (
+          <aside className="summary-panel" aria-label="帳號與資料匯出">
+            <Suspense fallback={null}>
+              <AuthPanel session={session} />
+              <ExportDataPanel session={session} />
+            </Suspense>
+          </aside>
+        )}
 
         {isAuthenticated ? (
           <Suspense fallback={null}>
@@ -2519,6 +2597,17 @@ export default function App() {
         ) : null}
 
         <LearningResources pageId="home" />
+        {isAuthReady && !isAuthenticated && isSupabaseConfigured && (
+          <details className="account-disclosure">
+            <summary>
+              帳號登入與註冊
+              <span className="account-disclosure__indicator" aria-hidden="true" />
+            </summary>
+            <Suspense fallback={<p className="account-disclosure__loading" role="status">正在載入帳號表單…</p>}>
+              <AuthPanel session={session} />
+            </Suspense>
+          </details>
+        )}
         <footer className="site-footer">
           <span>聯絡信箱</span>
           <a href="mailto:fishpka@hotmail.com">fishpka@hotmail.com</a>
