@@ -12,6 +12,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
 import { getWordId, useSavedWords } from './lib/savedWords.js';
 import { applySeoMetadata, getInternalHref, getPageById, getPageIdFromLocation, getRelatedGuides } from './seo.js';
 
+const FrenchLessons = lazy(() => import('./components/FrenchLessons.jsx'));
 const AuthPanel = lazy(() => import('./components/AuthPanel.jsx'));
 const ExportDataPanel = lazy(() => import('./components/ExportDataPanel.jsx'));
 const HistoryDashboard = lazy(() => import('./components/HistoryDashboard.jsx'));
@@ -33,6 +34,9 @@ function loadFrenchDataModules() {
       cefrVocabulary = cefrModule.default;
       frenchChineseGlosses = glossModule.default;
       frenchLemmaMap = lemmaModule.default;
+    }).catch((error) => {
+      frenchDataModulesPromise = undefined;
+      throw error;
     });
   }
 
@@ -42,18 +46,6 @@ function loadFrenchDataModules() {
 const showTopVocabulary = false;
 const topVocabularyPagePath = getInternalHref('top-100-mots');
 const homePagePath = getInternalHref('home');
-const myVocabularyPagePath = getInternalHref('my-vocabulary');
-
-const links = [
-  { label: '分析器', href: '#analyzer' },
-  { label: '圖表', href: '#charts' },
-  { label: 'Top 100', href: topVocabularyPagePath },
-  { label: 'CEFR', href: '#cefr' },
-  { label: '句型', href: '#patterns' },
-  { label: '歷史', href: '#history' },
-  { label: '月比較', href: '#monthly-comparison' },
-  { label: '摘要', href: '#summary' },
-];
 
 const top100AnalyticsBase = {
   page_path: '/top-100-mots/',
@@ -446,16 +438,7 @@ function MyVocabularyPage({
 
   return (
     <>
-      <Navbar
-        brand="French"
-        brandHref={homePagePath}
-        ctaHref={`${homePagePath}#analyzer`}
-        links={[
-          { label: '分析器', href: `${homePagePath}#analyzer` },
-          { label: `我的生字 ${savedCount}`, href: myVocabularyPagePath },
-          { label: 'Top 100', href: topVocabularyPagePath },
-        ]}
-      />
+      <Navbar page="my-vocabulary" savedCount={savedCount} />
       <main className="app-shell saved-words-page" id="home">
         <section className="saved-words-hero" data-reveal>
           <p className="eyebrow">My vocabulary</p>
@@ -577,21 +560,10 @@ function LearningResources({ pageId }) {
 function SeoLandingPage({ page, savedCount = 0 }) {
   const content = page.content || {};
   const benefits = content.benefits || [];
-  const savedWordsLabel = savedCount ? `我的生字 ${savedCount}` : '我的生字';
 
   return (
     <>
-      <Navbar
-        brand="French"
-        brandHref={homePagePath}
-        ctaHref={`${homePagePath}#analyzer`}
-        links={[
-          { label: '分析器', href: `${homePagePath}#analyzer` },
-          { label: savedWordsLabel, href: myVocabularyPagePath },
-          { label: 'Top 100', href: topVocabularyPagePath },
-          { label: 'CEFR', href: getInternalHref('cefr-vocabulaire') },
-        ]}
-      />
+      <Navbar page={page.id} savedCount={savedCount} />
       <main className="app-shell seo-landing-page" id="home">
         <section className="seo-landing-hero" data-reveal>
           {content.eyebrow ? <p className="eyebrow">{content.eyebrow}</p> : null}
@@ -800,10 +772,6 @@ function countItems(items) {
   const map = new Map();
   items.forEach((item) => map.set(item, (map.get(item) || 0) + 1));
   return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
-
-function getWordCountSignature(wordCounts) {
-  return wordCounts.map(({ word, count }) => `${word}:${count}`).join('|');
 }
 
 function getNgrams(words) {
@@ -1541,9 +1509,12 @@ export default function App() {
   const [authPromptContext, setAuthPromptContext] = useState('history');
   const [globalTopVocabularyRefreshIndex, setGlobalTopVocabularyRefreshIndex] = useState(0);
   const [frenchDataVersion, setFrenchDataVersion] = useState(0);
+  const [frenchDataAttempt, setFrenchDataAttempt] = useState(0);
+  const [frenchDataError, setFrenchDataError] = useState(false);
   const [nlpResult, setNlpResult] = useState(null);
   const isTopVocabularyPage = page === 'top-100-mots';
   const isMyVocabularyPage = page === 'my-vocabulary';
+  const needsFrenchData = page === 'home' || isMyVocabularyPage;
   const viewedSavedWordsRef = useRef(false);
   const {
     savedWords,
@@ -1589,23 +1560,7 @@ export default function App() {
   }), [analysis, nlpTokenMap, frenchDataVersion]);
   const maxCount = analysis.topWords[0]?.count || 1;
   const cloudWords = analysis.topWords.slice(0, 24);
-  const cloudAnimationKey = useMemo(() => getWordCountSignature(cloudWords), [cloudWords]);
   const isAuthenticated = Boolean(session?.user?.id);
-  const savedWordsNavLabel = savedCount ? `我的生字 ${savedCount}` : '我的生字';
-  const navLinks = isTopVocabularyPage
-    ? [
-        { label: '分析器', href: `${homePagePath}#analyzer` },
-        { label: savedWordsNavLabel, href: myVocabularyPagePath },
-        { label: 'Top 100', href: topVocabularyPagePath },
-      ]
-    : [
-        links[0],
-        { label: savedWordsNavLabel, href: myVocabularyPagePath },
-        ...links.slice(1).filter(({ href }) => (
-          ['#history', '#monthly-comparison'].includes(href) ? isAuthenticated : hasCurrentAnalysis
-        )),
-      ];
-
   useEffect(() => {
     applySeoMetadata(page);
   }, [page]);
@@ -1624,17 +1579,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (isTopVocabularyPage) return undefined;
+    if (!needsFrenchData) return undefined;
 
     let isActive = true;
-    loadFrenchDataModules().catch(() => {}).then(() => {
-      if (isActive) setFrenchDataVersion((version) => version + 1);
-    });
+    loadFrenchDataModules()
+      .then(() => {
+        if (isActive) setFrenchDataVersion((version) => version + 1);
+      })
+      .catch(() => {
+        if (isActive) setFrenchDataError(true);
+      });
 
     return () => {
       isActive = false;
     };
-  }, [isTopVocabularyPage]);
+  }, [needsFrenchData, frenchDataAttempt]);
 
   useEffect(() => {
     if (!isTopVocabularyPage) return undefined;
@@ -1989,7 +1948,7 @@ export default function App() {
 
     return (
       <>
-        <Navbar brand="French" brandHref={homePagePath} ctaHref={`${homePagePath}#analyzer`} links={navLinks} />
+        <Navbar page={page} savedCount={savedCount} />
         <main className="app-shell top-vocabulary-page" id="home">
           <section className="top-vocabulary-hero" data-reveal>
             <p className="eyebrow">Top 100 mots</p>
@@ -2077,20 +2036,32 @@ export default function App() {
     );
   }
 
+  if (page === 'lessons') {
+    const { content } = getPageById(page);
+    return (
+      <>
+        <Navbar page={page} savedCount={savedCount} />
+        <Suspense fallback={<main className="app-shell lessons-intro"><h1>{content.h1}</h1><p role="status">正在載入課程…</p></main>}>
+          <FrenchLessons content={content} />
+        </Suspense>
+      </>
+    );
+  }
+
   if (page !== 'home') {
     return <SeoLandingPage page={getPageById(page)} savedCount={savedCount} />;
   }
 
   return (
     <>
-      <Navbar brand="French" brandHref={homePagePath} ctaHref="#analyzer" links={navLinks} />
+      <Navbar page={page} savedCount={savedCount} />
       <main className="app-shell" id="home">
-        <section className="analyzer-heading">
+        <section className="analyzer-heading" id="analyzer">
           <h1>{getPageById('home').content.h1}</h1>
           <p>{getPageById('home').content.intro}</p>
         </section>
 
-        <section className="workspace analyzer-workspace" id="analyzer" aria-labelledby="article-title">
+        <section className="workspace analyzer-workspace" aria-labelledby="article-title">
           <div className="editor-panel">
             <div className="panel-heading">
               <div>
@@ -2114,6 +2085,19 @@ export default function App() {
                 </button>
               </div>
             </div>
+            {!frenchDataVersion && (
+              <div className="dictionary-status">
+                <p role="status">
+                  {frenchDataError ? '法文詞庫未能載入。' : '正在載入法文詞庫…你可以先貼上文章。'}
+                </p>
+                {frenchDataError && (
+                  <button type="button" onClick={() => {
+                    setFrenchDataError(false);
+                    setFrenchDataAttempt((attempt) => attempt + 1);
+                  }}>重新載入</button>
+                )}
+              </div>
+            )}
             <textarea
               id="article-text"
               ref={editorRef}
@@ -2126,13 +2110,20 @@ export default function App() {
               placeholder="貼上你的法文文章、作文或口說稿..."
             />
             {analysisError ? <p id="analysis-error" role="alert">{analysisError}</p> : null}
-            {!frenchDataVersion ? <p role="status">正在載入法文詞庫…</p> : null}
             {submittedText && !hasCurrentAnalysis ? <p role="status">文章已修改，按「分析」更新結果。</p> : null}
           </div>
         </section>
 
         {hasCurrentAnalysis ? (
-          <>
+          <div className="analysis-results">
+            <nav className="results-navigation" aria-label="分析結果章節">
+              <a href="#summary">摘要</a>
+              <a href="#charts">圖表</a>
+              <a href="#cefr">CEFR</a>
+              <a href="#patterns">句型</a>
+              {isAuthenticated && <a href="#history">歷史</a>}
+              {isAuthenticated && <a href="#monthly-comparison">月比較</a>}
+            </nav>
             <section className="result-summary editor-panel" id="summary" tabIndex={-1} ref={summaryRef} aria-labelledby="summary-title">
               <h2 id="summary-title">分析摘要</h2>
               <p>{analysis.words.length} 個分析詞 · {analysis.uniqueCount} 個不同內容詞 · {analysis.sentenceCount} 句</p>
@@ -2159,11 +2150,6 @@ export default function App() {
                   ))}
                 </ul>
               ) : <p>這篇文章沒有明顯的重複句首、片語或高頻詞。</p>}
-              <nav className="result-links" aria-label="分析結果">
-                <a href="#charts">高頻詞</a>
-                <a href="#cefr">CEFR 詞彙分布</a>
-                <a href="#patterns">論述句型</a>
-              </nav>
               {isAuthenticated ? (
                 <Suspense fallback={null}>
                   <SaveAnalysisButton
@@ -2175,7 +2161,7 @@ export default function App() {
               ) : null}
             </section>
 
-            <section className="analysis-grid" id="charts" data-reveal>
+            <section className="analysis-grid" id="charts">
               <section className="chart-panel">
                 <div className="panel-heading">
                   <div>
@@ -2214,16 +2200,12 @@ export default function App() {
                     <h2 id="word-cloud-title">文字雲</h2>
                   </div>
                 </div>
-                <div className="word-cloud" key={cloudAnimationKey}>
-                  {cloudWords.map((item, index) => (
+                <div className="word-cloud" lang="fr">
+                  {cloudWords.map((item) => (
                     <span
                       key={item.word}
-                      aria-label={`${item.word}, ${item.count} 次`}
-                      style={{
-                        '--size': `${0.86 + (item.count / maxCount) * 1.7}rem`,
-                        '--tone': index % 5,
-                        '--index': index,
-                      }}
+                      title={`${item.word} · ${item.count} 次`}
+                      style={{ '--size': `${1 + (item.count / maxCount) * 1.45}rem` }}
                     >
                       {item.word}
                     </span>
@@ -2492,7 +2474,7 @@ export default function App() {
                 </article>
               </div>
             </section>
-          </>
+          </div>
         ) : null}
 
         <section className="top-vocabulary-banner" aria-labelledby="top-vocabulary-banner-title" data-reveal>

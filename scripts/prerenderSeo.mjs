@@ -9,6 +9,7 @@ import {
   trimSlashes,
 } from '../src/seoShared.mjs';
 import { readSeoConfig, repoPaths } from './seoConfig.mjs';
+import { frenchLessons, lessonAudioPath } from '../src/data/frenchLessons.mjs';
 
 function escapeHtml(value) {
   return String(value)
@@ -66,6 +67,44 @@ function renderHead(html, config, page) {
   return output;
 }
 
+function renderLessonFallback(config) {
+  const audio = (lesson, clip, term) =>
+    `<audio controls preload="none" aria-label="播放發音：${escapeHtml(term)}" src="${escapeHtml(config.basePath + lessonAudioPath(lesson.id, clip))}"></audio>`;
+
+  const links = frenchLessons.map(({ id, level, title }) => `<li><a href="#${id}">${level} · ${escapeHtml(title)}</a></li>`).join('');
+  const sections = frenchLessons.map((lesson) => `
+    <section class="seo-static-section" id="${lesson.id}">
+      <h2>${lesson.level} · ${escapeHtml(lesson.title)}</h2>
+      <p>${escapeHtml(lesson.goal)}</p>
+      <h3>單字與發音 · 2 分鐘</h3>
+      <ul>
+        ${lesson.words.map(([term, meaning], index) => `
+          <li><p><strong lang="fr">${escapeHtml(term)}</strong> · ${escapeHtml(meaning)}</p>
+            ${audio(lesson, index + 1, term)}
+          </li>
+        `).join('')}
+      </ul>
+      <h3>常用文法 · 2 分鐘</h3>
+      <p><strong>${escapeHtml(lesson.grammar)}</strong> ${escapeHtml(lesson.explanation)}</p>
+      <p lang="fr">${escapeHtml(lesson.example)}</p>
+      <p>${escapeHtml(lesson.translation)}</p>
+      ${audio(lesson, 'example', lesson.example)}
+      <p><strong>發音提示</strong> ${escapeHtml(lesson.pronunciation)}</p>
+      <p><strong>開口練習</strong> ${escapeHtml(lesson.practice)}</p>
+      <h3>快速自測 · 1 分鐘</h3>
+      <p>${escapeHtml(lesson.quiz.prompt)}</p>
+      <ol lang="${lesson.quiz.optionLanguage || 'fr'}">
+        ${lesson.quiz.options.map((option) => `<li>${escapeHtml(option)}</li>`).join('')}
+      </ol>
+      <details>
+        <summary>查看答案</summary>
+        <p>${lesson.quiz.answer + 1}. ${escapeHtml(lesson.quiz.feedback)}</p>
+      </details>
+    </section>
+  `).join('');
+  return `<nav class="seo-static-section" aria-label="選擇法語程度"><ul>${links}</ul></nav>${sections}`;
+}
+
 function renderStaticBody(config, page) {
   const content = page.content || {};
   const benefits = content.benefits || [];
@@ -84,6 +123,7 @@ function renderStaticBody(config, page) {
           <p>${escapeHtml(content.intro || page.description)}</p>
           ${hasCta ? `<a class="seo-static-cta" href="${escapeHtml(ctaHref)}">${escapeHtml(content.ctaLabel)}</a>` : ''}
         </section>
+        ${page.id === 'lessons' ? renderLessonFallback(config) : ''}
         ${benefits.length ? `
           <section class="seo-static-section" aria-labelledby="seo-static-benefits">
             <h2 id="seo-static-benefits">功能重點</h2>

@@ -39,6 +39,22 @@
       }
     },
     {
+      "id": "lessons",
+      "path": "/lessons/",
+      "title": "五分鐘法語｜A1–C2 分級單字、發音與文法｜French",
+      "description": "從 A1 到 C2 選一堂五分鐘法語課。聽情境單字和法國法語例句，練一個常用文法，最後做一題小測驗。",
+      "lastmod": "2026-12-14",
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" }
+      ],
+      "schemaType": "CollectionPage",
+      "content": {
+        "h1": "五分鐘法語",
+        "intro": "從 A1 到 C2 選一堂課。花 2 分鐘聽單字、2 分鐘練一句文法，再用 1 分鐘自測。"
+      }
+    },
+    {
       "id": "top-100-mots",
       "path": "/top-100-mots/",
       "legacyQuery": "?page=top-100-mots",
