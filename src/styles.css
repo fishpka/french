@@ -6067,3 +6067,16 @@ button.analyzer-paste:hover:not(:disabled) {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Keep the three primary sections aligned and give their page titles one scale. */
+.app-shell.french-lessons {
+  max-width: 1180px;
+}
+
+.analyzer-heading h1,
+.lessons-intro h1,
+.saved-words-hero h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
