@@ -15,6 +15,13 @@ function formatDate(value) {
   }).format(new Date(value));
 }
 
+function getRecordTitle(item) {
+  const words = Array.isArray(item.top_words)
+    ? item.top_words.slice(0, 2).map((word) => word.word).filter(Boolean)
+    : [];
+  return words.length ? `重點詞：${words.join('、')}` : '法文文章分析';
+}
+
 export default function HistoryDashboard({
   history,
   isAuthenticated,
@@ -74,8 +81,9 @@ export default function HistoryDashboard({
             <article className="history-card" key={item.id}>
               <div className="history-card__heading">
                 <div>
+                  <h3>{getRecordTitle(item)}</h3>
                   <time dateTime={item.created_at}>{formatDate(item.created_at)}</time>
-                  <strong>{item.unique_words} 個不重複詞</strong>
+                  <p>{Number(item.total_words || 0).toLocaleString('zh-TW')} 個詞 · {Number(item.unique_words || 0).toLocaleString('zh-TW')} 個不重複詞</p>
                 </div>
                 <div className="history-card__actions">
                   <button

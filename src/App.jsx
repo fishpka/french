@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CircleAlert, ClipboardPaste, Copy, Heart, Lock, RefreshCcw, Trash2, UserPlus } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, CircleAlert, ClipboardPaste, Copy, Heart, Lock, RefreshCcw, Trash2, UserPlus } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import { getAnalysisHistory, getGlobalTopWords } from './lib/analysisPersistence.js';
 import {
@@ -113,6 +113,7 @@ const frenchNlpMaxTextLength = Number.isFinite(configuredFrenchNlpMaxTextLength)
   ? Math.max(configuredFrenchNlpMaxTextLength, 1)
   : 20000;
 const frenchLetterClass = 'a-zàâäçéèêëîïôöùûüÿñæœ';
+const maxAnalysisTextLength = 20000;
 const sentenceDelimiter = /[.!?。！？\n]+/;
 const advancedCefrLevels = new Set(['B2', 'C1', 'C2']);
 function createWordPattern() {
@@ -364,7 +365,7 @@ function TopVocabularyLoggedOutPreview({ onLogin, onSignup, isSaved, onToggleSav
 }
 
 function SavedWordButton({ wordData, isSaved, onToggle, compact = false }) {
-  const label = isSaved ? '已收藏' : '收藏';
+  const label = isSaved ? '已收藏' : '收藏單字';
   const ariaLabel = `${isSaved ? '取消收藏' : '收藏'} ${wordData.word}`;
 
   return (
@@ -373,10 +374,11 @@ function SavedWordButton({ wordData, isSaved, onToggle, compact = false }) {
       type="button"
       aria-label={ariaLabel}
       aria-pressed={isSaved}
+      title={label}
       onClick={() => onToggle(wordData)}
     >
       <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
-      {label}
+      <span className="saved-word-button__label">{label}</span>
     </button>
   );
 }
@@ -420,6 +422,9 @@ function MyVocabularyPage({
 }) {
   const [activeFilter, setActiveFilter] = useState('全部');
   const [sortMode, setSortMode] = useState('recent');
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewIndex, setReviewIndex] = useState(0);
+  const [isReviewAnswerShown, setIsReviewAnswerShown] = useState(false);
   const filterCounts = useMemo(() => getSavedWordFilterCounts(savedWords), [savedWords]);
   const visibleFilters = cefrFilterLevels.filter((level) => level === '全部' || filterCounts.get(level));
   const filteredWords = useMemo(() => {
@@ -428,6 +433,11 @@ function MyVocabularyPage({
       : savedWords.filter((item) => (item.cefr || 'Unknown') === activeFilter);
     return sortSavedWords(words, sortMode);
   }, [activeFilter, filterCounts, savedWords, sortMode]);
+  useEffect(() => {
+    setReviewIndex((index) => Math.min(index, Math.max(filteredWords.length - 1, 0)));
+    setIsReviewAnswerShown(false);
+  }, [activeFilter, filteredWords.length, sortMode]);
+  const reviewWord = filteredWords[reviewIndex];
 
   const handleClearAll = () => {
     if (!savedWords.length) return;
@@ -473,6 +483,46 @@ function MyVocabularyPage({
                   ))}
                 </select>
               </label>
+            </section>
+
+            <section className="saved-words-review" aria-label="單字回顧" data-reveal>
+              <div>
+                <p className="eyebrow">Quick review</p>
+                <h2>把收藏變成記得</h2>
+                <p>依目前篩選與排序，一次回想一個單字，再翻看中文釋義。</p>
+              </div>
+              {isReviewing && reviewWord ? (
+                <article className="saved-words-review__card" aria-live="polite">
+                  <p>{reviewWord.cefr || 'Unknown'} · {reviewIndex + 1} / {filteredWords.length}</p>
+                  <h3 lang="fr">{reviewWord.word}</h3>
+                  {isReviewAnswerShown ? (
+                    <div className="saved-words-review__answer">
+                      <strong>{reviewWord.translation || frenchChineseGlosses[reviewWord.lemma] || frenchChineseGlosses[reviewWord.word] || '詞庫暫無中文釋義。'}</strong>
+                      {reviewWord.sourceSentence ? <blockquote lang="fr">{reviewWord.sourceSentence}</blockquote> : null}
+                    </div>
+                  ) : <p>先試著回想中文意思，再翻開答案。</p>}
+                  <div className="saved-words-review__actions">
+                    <button type="button" onClick={() => setIsReviewAnswerShown((shown) => !shown)}>
+                      {isReviewAnswerShown ? '隱藏答案' : '顯示答案'}
+                    </button>
+                    <button type="button" onClick={() => {
+                      setReviewIndex((index) => (index + 1) % filteredWords.length);
+                      setIsReviewAnswerShown(false);
+                    }}>下一個</button>
+                    <button type="button" onClick={() => setIsReviewing(false)}>結束複習</button>
+                  </div>
+                </article>
+              ) : (
+                <button className="saved-words-review__start" type="button" onClick={() => {
+                  setReviewIndex(0);
+                  setIsReviewAnswerShown(false);
+                  setIsReviewing(true);
+                  trackEvent(ANALYTICS_EVENTS.SAVED_WORDS_REVIEW_STARTED, { saved_count: filteredWords.length });
+                }}>
+                  <BookOpenCheck size={17} aria-hidden="true" />
+                  開始複習 {filteredWords.length} 個單字
+                </button>
+              )}
             </section>
 
             <section className="saved-words-list" aria-label="收藏的法文生字" data-reveal>
@@ -1509,6 +1559,35 @@ function analyzeText(text, nlpTokenMap = new Map()) {
   };
 }
 
+function createEmptyAnalysis() {
+  return {
+    words: [],
+    contentWords: [],
+    wordCounts: [],
+    cefrWordCounts: [],
+    cefrExcludedWords: new Set(),
+    cefrExcludedWordCounts: [],
+    topWords: [],
+    topVocabulary: [],
+    cefrAnalysis: [],
+    autoDictionaryDraft: { entries: [], json: '[]' },
+    unknownReview: {
+      resolvedForms: [],
+      excluded: [],
+      pendingDictionary: [],
+      totalPendingCount: 0,
+      diagnostics: [],
+      json: '[]',
+    },
+    repeatedPhrases: [],
+    sentenceStarts: [],
+    patternMatches: [],
+    recommendations: [],
+    sentenceCount: 0,
+    uniqueCount: 0,
+  };
+}
+
 export default function App() {
   const [text, setText] = useState('');
   const [pasteStatus, setPasteStatus] = useState('');
@@ -1521,6 +1600,7 @@ export default function App() {
   const editorRef = useRef(null);
   const summaryRef = useRef(null);
   const reportedRequest = useRef(0);
+  const reportedFailedRequest = useRef(0);
   const [page, setPage] = useState(getCurrentPage);
   const [session, setSession] = useState(null);
   const [isAuthReady, setIsAuthReady] = useState(!isSupabaseConfigured);
@@ -1557,11 +1637,18 @@ export default function App() {
     () => buildNlpTokenMap(nlpResult?.text === submittedText ? nlpResult.tokens : []),
     [nlpResult, submittedText],
   );
-  const analysis = useMemo(
-    () => analyzeText(submittedText, nlpTokenMap),
+  const analysisResult = useMemo(
+    () => {
+      try {
+        return { analysis: analyzeText(submittedText, nlpTokenMap), error: null };
+      } catch (error) {
+        return { analysis: createEmptyAnalysis(), error };
+      }
+    },
     [submittedText, nlpTokenMap, frenchDataVersion],
   );
-  const hasCurrentAnalysis = Boolean(submittedText && text === submittedText);
+  const analysis = analysisResult.analysis;
+  const hasCurrentAnalysis = Boolean(submittedText && text === submittedText && !analysisResult.error);
   const sentences = useMemo(() => getSentenceRecords(submittedText), [submittedText]);
   const findings = useMemo(() => getReviewFindings(analysis, sentences), [analysis, sentences]);
   const analysisSnapshot = useMemo(() => ({
@@ -1909,6 +1996,16 @@ export default function App() {
 
   const handleAnalysisRequest = (value) => {
     trackEvent(ANALYTICS_EVENTS.ANALYSIS_STARTED);
+    if (value.length > maxAnalysisTextLength) {
+      setAnalysisError(`文章超過 ${maxAnalysisTextLength.toLocaleString('zh-TW')} 字上限。請刪減部分內容後再分析；目前輸入會保留。`);
+      trackEvent(ANALYTICS_EVENTS.ANALYSIS_FAILED, {
+        error_type: 'input_too_long',
+        user_status: isAuthenticated ? 'logged_in' : 'anonymous',
+      });
+      editorRef.current?.focus();
+      return;
+    }
+
     if (!tokenize(value).some((word) => word.length >= 3)) {
       setAnalysisError(value.trim() ? '請貼上含有可分析詞彙的法文段落。' : '請先貼上法文文章。');
       trackEvent(ANALYTICS_EVENTS.ANALYSIS_FAILED, {
@@ -1924,6 +2021,17 @@ export default function App() {
     setSubmittedText(value);
     setAnalysisRequest((request) => request + 1);
   };
+
+  useEffect(() => {
+    if (!analysisResult.error || reportedFailedRequest.current === analysisRequest) return;
+
+    reportedFailedRequest.current = analysisRequest;
+    trackEvent(ANALYTICS_EVENTS.ANALYSIS_FAILED, {
+      error_type: getSafeErrorType(analysisResult.error),
+      user_status: isAuthenticated ? 'logged_in' : 'anonymous',
+    });
+    setAnalysisError('分析時遇到問題，原文已保留。請稍後重試；若持續發生，可先縮短文章再分析。');
+  }, [analysisRequest, analysisResult.error, isAuthenticated]);
 
   useEffect(() => {
     if (!hasCurrentAnalysis || !frenchDataVersion || reportedRequest.current === analysisRequest) return;
@@ -2180,7 +2288,11 @@ export default function App() {
                 <ClipboardPaste size={16} aria-hidden="true" />
                 {isPasting ? '讀取剪貼簿…' : '貼上'}
               </button>
-              <p id="draft-word-count">{draftWordCount.toLocaleString('zh-TW')} 字（法文單字）</p>
+              <p id="draft-word-count">
+                {text.length.toLocaleString('zh-TW')} / {maxAnalysisTextLength.toLocaleString('zh-TW')} 字元
+                {' · '}
+                {draftWordCount.toLocaleString('zh-TW')} 個法文詞
+              </p>
             </div>
             <p className="analyzer-paste-status" role="status">{pasteStatus}</p>
             {submittedText && !hasCurrentAnalysis ? <p role="status">文章已修改，按「分析」更新結果。</p> : null}

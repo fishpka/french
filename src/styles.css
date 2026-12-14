@@ -55,7 +55,6 @@ a {
   background: rgba(255, 252, 245, 0.92);
   box-shadow: 0 18px 48px rgba(65, 55, 43, 0.08);
   backdrop-filter: blur(16px);
-  animation: navbar-enter 500ms var(--motion-ease) both;
 }
 
 .navbar__brand {
@@ -498,18 +497,6 @@ textarea:focus {
   line-height: 1.2;
   opacity: 1;
   overflow-wrap: anywhere;
-}
-
-@keyframes navbar-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .cefr-panel {
@@ -5024,7 +5011,175 @@ textarea:focus {
 
 .navbar--compact {
   gap: 8px;
+  border-color: #bd6838;
+  background: linear-gradient(112deg, #d67f48, #d67f48 62%, #d67f48);
+  box-shadow: 0 4px 8px rgb(112 48 24 / 18%), 0 16px 30px rgb(112 48 24 / 24%);
+  backdrop-filter: none;
+  animation: compact-nav-enter 280ms var(--motion-ease) both;
+}
+
+@keyframes compact-nav-enter {
+  from {
+    opacity: 0.82;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.navbar--compact .navbar__brand {
+  color: #38251b;
+}
+
+.navbar--compact .navbar__mark {
+  border-color: #f6bd93;
+  background: #f6bd93;
+  color: #542e20;
+  box-shadow: 0 2px 6px rgb(14 26 20 / 18%);
+}
+
+.saved-words-review {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
   background: var(--paper-raised);
+}
+
+.saved-words-review h2 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.saved-words-review > div > p:last-child {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.saved-words-review__start,
+.saved-words-review__actions button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fffdf9;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saved-words-review__card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--line);
+  background: #fffaf4;
+}
+
+.saved-words-review__card > p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.saved-words-review__card h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(2rem, 6vw, 3.3rem);
+  line-height: 1.1;
+}
+
+.saved-words-review__answer strong {
+  color: var(--accent-strong);
+  font-size: 1.12rem;
+}
+
+.saved-words-review__answer blockquote {
+  margin: 12px 0 0;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.saved-words-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.saved-words-review__actions button:nth-child(n + 2) {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.history-card__heading > div:first-child {
+  min-width: 0;
+}
+
+.history-card__heading h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.22rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.history-card__heading time {
+  margin-bottom: 4px;
+}
+
+.history-card__heading p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 560px) {
+  .saved-words-review {
+    padding: 16px;
+  }
+
+  .saved-words-review__actions {
+    width: 100%;
+  }
+
+  .saved-words-review__actions button {
+    flex: 1 1 auto;
+  }
+
+  .history-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-card__heading {
+    gap: 8px;
+  }
+
+  .history-card__heading h3 {
+    font-size: 1.08rem;
+  }
+
+  .history-card__heading button {
+    min-height: 40px;
+  }
+}
+
+.navbar--compact .navbar__brand:is(:hover, :focus-visible) .navbar__mark {
+  border-color: #ffe1c7;
+  background: #ffe1c7;
+  color: #542e20;
 }
 
 .navbar--compact .navbar__nav {
@@ -5048,12 +5203,30 @@ textarea:focus {
   width: auto;
   min-height: 44px;
   padding-inline: clamp(6px, 2vw, 12px);
+  color: #38251b;
   white-space: nowrap;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
 }
 
-.navbar--compact .navbar__nav a[aria-current="page"] {
-  background: var(--surface-tint);
-  color: var(--accent-strong);
+.navbar--compact .navbar__nav a:is(:hover, :focus-visible) {
+  background: #bd6838;
+  color: #fffaf1;
+}
+
+.navbar--compact .navbar__nav a[aria-current] {
+  background: #ffe1c7;
+  color: #542e20;
+}
+
+.navbar--compact a:focus-visible {
+  outline: 2px solid #ffd29e;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar--compact {
+    animation: none;
+  }
 }
 
 .dictionary-status {
@@ -5135,11 +5308,162 @@ textarea:focus {
 }
 
 @media (max-width: 560px) {
+  :root {
+    --primary-nav-clearance: 104px;
+  }
+
+  .navbar--compact {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 6px 10px;
+  }
+
   .navbar--compact .navbar__brand {
-    gap: 6px;
+    gap: 9px;
+    margin-bottom: 10px;
+    font-family: var(--display), Georgia, serif;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .navbar--compact .navbar__mark {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgb(255 248 238 / 88%);
+    border-radius: 50%;
+    background: #fff4e9;
+    color: #a34c2b;
+    font-family: Georgia, serif;
+    font-size: 1.08rem;
+    font-style: italic;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgb(87 43 25 / 20%);
+  }
+
+  .navbar--compact .navbar__mark::after {
+    position: absolute;
+    right: -1px;
+    bottom: 0;
+    width: 7px;
+    height: 7px;
+    border: 1px solid #d67f48;
+    border-radius: 50%;
+    background: #fffaf4;
+    content: "";
+  }
+
+  .navbar--compact .navbar__nav {
+    flex: 1 0 100%;
+    min-width: 0;
+    width: 100%;
+    margin-top: 0;
+    gap: 0;
+    justify-content: space-between;
   }
 
   .navbar--compact .navbar__nav a {
+    min-height: 44px;
+    padding-inline: clamp(4px, 1.5vw, 8px);
+    font-size: clamp(0.7rem, 3.3vw, 0.8rem);
+  }
+
+  .intro h1,
+  .top-vocabulary-hero h1 {
+    font-size: clamp(1.85rem, 8vw, 2.25rem);
+    line-height: 1.12;
+  }
+
+  .analyzer-heading h1 {
+    font-size: clamp(1.75rem, 7.4vw, 2.25rem);
+  }
+
+  .panel-heading h2,
+  .cloud-panel__heading h2,
+  .section-title h2,
+  .top-vocabulary-preview__copy h2 {
+    font-size: clamp(1.12rem, 4.8vw, 1.3rem);
+  }
+
+  .bar-row {
+    grid-template-columns: minmax(0, 1fr) 32px 40px;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+
+  .bar-row .saved-word-button {
+    grid-column: 3;
+    width: 40px;
+    min-height: 44px;
+    justify-self: end;
+    gap: 0;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    font-size: 0;
+  }
+
+  .bar-row .saved-word-button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .top-vocabulary-preview__table-wrap {
+    overflow: visible;
+  }
+
+  .top-vocabulary-preview__table {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .top-vocabulary-preview__row--head {
+    display: none;
+  }
+
+  .top-vocabulary-preview__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 7px 12px;
+    min-height: 0;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.82rem;
+  }
+
+  .top-vocabulary-preview__row > :nth-child(1) {
+    display: none;
+  }
+
+  .top-vocabulary-preview__row > :nth-child(3)::before {
+    content: "詞性：";
+    color: var(--ink-muted);
+  }
+
+  .top-vocabulary-preview__row > :nth-child(4)::before {
+    content: "程度：";
+    color: var(--ink-muted);
+  }
+
+  .top-vocabulary-preview__row > :nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .top-vocabulary-preview__row--with-save > :nth-child(6) {
+    grid-column: 1 / -1;
+  }
+
+  .top-vocabulary-preview__row--with-save .saved-word-button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .saved-word-button--compact {
+    min-height: 44px;
+  }
+
+  .results-navigation a {
     font-size: 0.8rem;
   }
 }
@@ -5453,7 +5777,7 @@ button.lesson-next:hover {
 
 @media (max-width: 390px) {
   .navbar--compact .navbar__mark {
-    display: none;
+    display: grid;
   }
 
   .navbar--compact .navbar__nav a {
