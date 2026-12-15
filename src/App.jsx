@@ -2322,8 +2322,31 @@ export default function App() {
       <Navbar page={page} savedCount={savedCount} />
       <main className="app-shell" id="home">
         <section className="analyzer-heading" id="analyzer">
-          <h1>{getPageById('home').content.h1}</h1>
-          <p>{getPageById('home').content.intro}</p>
+          <div className="analyzer-heading__copy">
+            <h1>{getPageById('home').content.h1}</h1>
+            <p>{getPageById('home').content.intro}</p>
+          </div>
+          <div className="analyzer-heading__art" aria-hidden="true">
+            <svg viewBox="0 0 240 200" role="presentation">
+              <defs>
+                <clipPath id="arch-opening">
+                  <path d="M83 184v-72a42 42 0 0 1 84 0v72z" />
+                </clipPath>
+                <pattern id="arch-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1.2" fill="#bd8b38" opacity=".58" />
+                </pattern>
+              </defs>
+              <circle cx="193" cy="39" r="22" fill="#dfa936" stroke="#fff8ec" strokeWidth="5" />
+              <circle cx="193" cy="39" r="22" fill="none" stroke="#704a2c" strokeWidth="1.5" />
+              <path d="M64 184v-72a61 61 0 0 1 122 0v72z" fill="#bd5d37" />
+              <path d="M76 184v-72a49 49 0 0 1 98 0v72z" fill="#dfa936" />
+              <path d="M83 184v-72a42 42 0 0 1 84 0v72z" fill="#f7ead7" />
+              <rect x="78" y="68" width="96" height="116" fill="url(#arch-dots)" clipPath="url(#arch-opening)" />
+              <path d="M48 176c-10-10-8-23-1-32 10 9 13 19 8 29 2-15 10-25 21-30 2 14-4 27-18 33" fill="none" stroke="#5d7849" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M52 164c-10-3-15-9-16-18 10 1 16 7 17 15m8-7c1-9 6-15 15-18 0 10-5 16-14 20" fill="#758752" />
+              <path d="M59 184h133" stroke="#6e4b35" strokeWidth="1.5" opacity=".34" />
+            </svg>
+          </div>
         </section>
 
         <section className="workspace analyzer-workspace" aria-labelledby="article-title">
