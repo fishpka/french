@@ -605,7 +605,7 @@ function LearningResources({ pageId }) {
     <div className="learning-resources">
       {faqs.length > 0 && (
         <section className="learning-faq" aria-labelledby={`${pageId}-faq`}>
-          <h2 id={`${pageId}-faq`}>常見問題</h2>
+          <h2 id={`${pageId}-faq`}>{getPageById(pageId).content?.faqHeading || '常見問題'}</h2>
           <div className="learning-faq__items">
             {faqs.map(({ question, answer }, index) => (
               <details key={question} open={index === 0}>
@@ -657,7 +657,7 @@ function SeoLandingPage({ page, savedCount = 0 }) {
           <section className="seo-landing-section" aria-labelledby={`${page.id}-benefits`} data-reveal>
             <div className="section-title">
               <span>01</span>
-              <h2 id={`${page.id}-benefits`}>功能重點</h2>
+              <h2 id={`${page.id}-benefits`}>{content.benefitsHeading || '功能重點'}</h2>
             </div>
             <div className="seo-landing-benefits">
               {benefits.map((benefit) => (

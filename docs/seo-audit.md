@@ -1,10 +1,10 @@
 # SEO Audit Report
 
-Date: 2026-08-10
+Date: 2026-12-15
 
 ## Implemented
 
-- Dynamic runtime meta titles and descriptions for the homepage and Top 100 vocabulary page.
+- Dynamic runtime meta titles and descriptions for all configured pages.
 - Canonical URLs for all indexed pages.
 - Open Graph and Twitter Card metadata for all indexed pages.
 - Schema.org JSON-LD:
@@ -13,12 +13,12 @@ Date: 2026-08-10
   - `BreadcrumbList` for every indexed page.
 - Automatic `public/sitemap.xml` generation from `src/data/seoPages.json`.
 - Automatic `public/robots.txt` generation with sitemap reference.
-- Static prerendering for `/french/top-100-mots/` after Vite build.
+- Static prerendering for every configured SEO page after the Vite build.
 - Static fallback body content for every indexed SEO page, including headings, benefits, preview content where relevant, and FAQ copy.
 - Additional SEO landing pages for CEFR vocabulary, French writing analysis, frequent French words, and phrase pattern analysis.
-- FAQ structured data generated from the same page configuration used by sitemap and prerender output.
+- Page-specific benefits and FAQ headings are generated from the same configuration in both React and static HTML.
 - Internal links now point to indexable URLs instead of only query-string SPA state.
-- `hreflang` self-references are generated for `zh-Hant` and `x-default`.
+- The visible FAQ content does not use `FAQPage` structured data; Google limits FAQ rich results to well-known government and health sites.
 
 ## Core Web Vitals Work
 
@@ -29,7 +29,7 @@ Date: 2026-08-10
 
 ## Remaining Issues
 
-- Only one true language version exists. `hreflang` is therefore limited to `zh-Hant` and `x-default`; no French, English, or simplified Chinese alternate URLs exist yet.
+- Only one language version exists. Add `hreflang` only when equivalent French, English, or other localized URLs are published.
 - The full analyzer interface is still client-rendered React. The prerendered fallback covers SEO copy, not the interactive analysis UI.
 - The Top 100 page depends on Supabase data at runtime. Static HTML exposes a clearly labeled feature preview, but the actual vocabulary counts are not server-rendered.
 - The external Umami analytics script may affect performance in poor network conditions, even with `defer`.

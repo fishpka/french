@@ -1206,9 +1206,9 @@ textarea:focus {
   max-width: 760px;
   margin: 0;
   color: #20231f;
-  font-size: clamp(2.7rem, 8vw, 6.6rem);
-  line-height: 0.92;
-  letter-spacing: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .seo-landing-hero p,
@@ -6075,7 +6075,10 @@ button.analyzer-paste:hover:not(:disabled) {
 
 .analyzer-heading h1,
 .lessons-intro h1,
-.saved-words-hero h1 {
+.saved-words-hero h1,
+.top-vocabulary-hero h1,
+.seo-landing-hero h1,
+.seo-static-hero h1 {
   font-size: clamp(2rem, 5vw, 3.5rem);
   line-height: 1.08;
   letter-spacing: -0.035em;

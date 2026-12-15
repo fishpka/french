@@ -10,7 +10,7 @@
       "path": "/",
       "title": "法文詞頻分析器｜CEFR 分級、片語與句型｜French",
       "description": "貼上法文文章、作文或口說稿，免費分析常用單字、A1 到 C2 詞彙分布，以及重複片語和句型。基本分析免登入。",
-      "lastmod": "2026-12-11",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" }
       ],
@@ -19,6 +19,8 @@
         "eyebrow": "French frequency studio",
         "h1": "法文詞頻分析器",
         "intro": "貼上法文文章、作文或口說稿，即時整理高頻詞、CEFR 詞彙難度、重複片語與常見句型。",
+        "benefitsHeading": "法文文章分析結果",
+        "faqHeading": "法文詞頻分析常見問題",
         "benefits": [
           "依出現次數找出真正需要優先複習的法文單字。",
           "標示 A1 到 C2 與 Unknown 詞彙，快速看出文本難度。",
@@ -60,7 +62,7 @@
       "legacyQuery": "?page=top-100-mots",
       "title": "Top 100 mots français｜全站法文高頻詞與 CEFR 等級",
       "description": "查看法文高頻詞示例與 CEFR 等級。登入後可看完整 Top 100 排行榜、各詞出現次數與詞性。",
-      "lastmod": "2026-12-11",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "Top 100 mots français", "path": "/top-100-mots/" }
@@ -70,6 +72,8 @@
         "eyebrow": "Top 100 mots",
         "h1": "全站熱門 100 個法文詞",
         "intro": "看看學習者在真實文章分析中，最常遇到哪些法文單字。",
+        "benefitsHeading": "Top 100 法文高頻詞怎麼看",
+        "faqHeading": "法文高頻詞排行榜常見問題",
         "benefits": [
           "排行榜會將不同詞形標準化，例如 suis、es、sommes 統整至 être。",
           "登入後可查看完整排行榜、出現次數、CEFR 程度與詞性。",
@@ -127,7 +131,7 @@
       "path": "/cefr-vocabulaire/",
       "title": "法文 CEFR 詞彙分析｜A1 到 C2 單字難度檢查",
       "description": "用 French 檢查法文文章中的 A1、A2、B1、B2、C1、C2 與 Unknown 詞彙分布，快速掌握文本難度與複習重點。",
-      "lastmod": "2026-08-10",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "法文 CEFR 詞彙分析", "path": "/cefr-vocabulaire/" }
@@ -137,6 +141,8 @@
         "eyebrow": "CEFR vocabulary",
         "h1": "法文 CEFR 詞彙分析",
         "intro": "把文章中的法文單字對應到 CEFR 等級，從 A1 到 C2 觀察文本難度、Unknown 詞彙與進階字比例。",
+        "benefitsHeading": "A1 到 C2 法文詞彙難度分析",
+        "faqHeading": "法文 CEFR 分級常見問題",
         "benefits": [
           "適合檢查作文、閱讀文本與口說稿是否符合目前學習程度。",
           "快速找出超出程度的單字，安排更有效率的複習順序。",
@@ -161,7 +167,7 @@
       "path": "/analyse-redaction-francaise/",
       "title": "法文作文詞頻分析｜找出高頻詞、重複片語與句型",
       "description": "貼上法文作文或口說稿，French 會整理高頻詞、重複片語、常見句首與 CEFR 難度，協助修稿與提升表達多樣性。",
-      "lastmod": "2026-08-10",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "法文作文詞頻分析", "path": "/analyse-redaction-francaise/" }
@@ -171,6 +177,8 @@
         "eyebrow": "Text analysis",
         "h1": "法文作文詞頻分析",
         "intro": "用詞頻、CEFR 與句型統計檢查法文作文，找出太常重複的字、片語與論述結構。",
+        "benefitsHeading": "法文作文與口說稿檢查重點",
+        "faqHeading": "法文作文分析常見問題",
         "benefits": [
           "看出文章是否過度依賴同一批單字或句型。",
           "整理常見論述句型，例如轉折、舉例、結論與因果。",
@@ -195,7 +203,7 @@
       "path": "/mots-francais-frequents/",
       "title": "法文常用詞整理｜用詞頻找出優先學習單字",
       "description": "French 透過 normalized word 與詞頻排序，協助法文學習者從文章中找出最常出現、最值得優先複習的核心單字。",
-      "lastmod": "2026-08-10",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "法文常用詞整理", "path": "/mots-francais-frequents/" }
@@ -205,6 +213,8 @@
         "eyebrow": "Frequent words",
         "h1": "法文常用詞整理",
         "intro": "用文章中的真實出現次數找出高頻法文單字，並透過 normalized word 把詞形變化統整到核心詞。",
+        "benefitsHeading": "法文詞頻如何變成學習清單",
+        "faqHeading": "法文常用詞與詞頻常見問題",
         "benefits": [
           "比單純背字母順序單字表更貼近實際閱讀需求。",
           "同時看到詞頻與 CEFR，知道哪些字既常見又適合目前程度。",
@@ -229,7 +239,7 @@
       "path": "/structures-phrases-francaises/",
       "title": "法文句型與片語分析｜找出重複句首、轉折與論述結構",
       "description": "French 會檢查法文文本中的重複片語、常見句首與論述句型，幫助作文和口說稿避免表達單調。",
-      "lastmod": "2026-08-10",
+      "lastmod": "2026-12-15",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "法文句型與片語分析", "path": "/structures-phrases-francaises/" }
@@ -239,6 +249,8 @@
         "eyebrow": "Phrase patterns",
         "h1": "法文句型與片語分析",
         "intro": "除了單字，French 也會整理文章中的重複片語、常見句首與論述句型，協助檢查表達是否過度重複。",
+        "benefitsHeading": "法文重複句型與片語檢查",
+        "faqHeading": "法文句型與片語分析常見問題",
         "benefits": [
           "快速看出文章是否一直使用相同開頭或連接詞。",
           "標示常見論述功能，例如意見、舉例、轉折、結果與結論。",

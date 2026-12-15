@@ -126,7 +126,7 @@ function renderStaticBody(config, page) {
         ${page.id === 'lessons' ? renderLessonFallback(config) : ''}
         ${benefits.length ? `
           <section class="seo-static-section" aria-labelledby="seo-static-benefits">
-            <h2 id="seo-static-benefits">功能重點</h2>
+            <h2 id="seo-static-benefits">${escapeHtml(content.benefitsHeading || '功能重點')}</h2>
             <ul>
               ${benefits.map((benefit) => `<li>${escapeHtml(benefit)}</li>`).join('')}
             </ul>
@@ -162,7 +162,7 @@ function renderStaticBody(config, page) {
           <div class="learning-resources">
             ${faqs.length ? `
               <section class="learning-faq" aria-labelledby="${page.id}-faq">
-                <h2 id="${page.id}-faq">常見問題</h2>
+                <h2 id="${page.id}-faq">${escapeHtml(content.faqHeading || '常見問題')}</h2>
                 <div class="learning-faq__items">
                   ${faqs.map((faq, index) => `
                     <details${index === 0 ? ' open' : ''}>
