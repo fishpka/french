@@ -23,6 +23,7 @@ export type AnalyticsEventName =
   | 'remove_saved_word'
   | 'view_saved_words'
   | 'saved_words_review_started'
+  | 'saved_words_review_completed'
   | 'french_lesson_started'
   | 'french_lesson_audio_played'
   | 'french_lesson_quiz_completed';
@@ -74,6 +75,7 @@ export interface AnalyticsEventDataMap {
   remove_saved_word: { word: string; cefr?: CefrLevel };
   view_saved_words: { saved_count: number };
   saved_words_review_started: { saved_count: number };
+  saved_words_review_completed: { reviewed_count: number };
   french_lesson_started: { cefr: CefrLevel };
   french_lesson_audio_played: { cefr: CefrLevel; audio_kind: 'word' | 'example' };
   french_lesson_quiz_completed: { cefr: CefrLevel };

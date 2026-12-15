@@ -12,13 +12,47 @@ function normalizeWordValue(value) {
   return normalizeText(value).toLowerCase().replace(/[’]/g, "'");
 }
 
+function normalizeFsrsState(value, id) {
+  if (!value || value.version !== 'FSRS-7' || !value.card || typeof value.card !== 'object') return null;
+
+  const card = value.card;
+  const dueAt = normalizeText(card.dueAt);
+  const dueDate = new Date(dueAt);
+  const state = Number(card.state);
+  const reps = Number(card.reps);
+  const scheduleStatus = normalizeText(card.scheduleStatus);
+  if (Number.isNaN(dueDate.getTime()) || ![0, 1, 2, 3].includes(state) || !['new', 'learning', 'review'].includes(scheduleStatus)) return null;
+
+  const asNumber = (input) => (Number.isFinite(Number(input)) ? Number(input) : 0);
+  const lastReviewAt = card.lastReviewAt ? normalizeText(card.lastReviewAt) : null;
+  if (lastReviewAt && Number.isNaN(new Date(lastReviewAt).getTime())) return null;
+
+  return {
+    version: 'FSRS-7',
+    card: {
+      cardId: id,
+      stability: asNumber(card.stability),
+      stabilityFast: asNumber(card.stabilityFast),
+      difficulty: asNumber(card.difficulty),
+      state,
+      scheduleStatus,
+      dueAt: dueDate.toISOString(),
+      lastReviewAt,
+      reps: Math.max(0, Math.floor(reps || 0)),
+      lapses: Math.max(0, Math.floor(asNumber(card.lapses))),
+      scheduledDays: asNumber(card.scheduledDays),
+      learningStep: Math.max(0, Math.floor(asNumber(card.learningStep))),
+    },
+  };
+}
+
 export function getWordId(wordData = {}) {
   const lemma = normalizeWordValue(wordData.lemma || wordData.normalizedWord);
   if (lemma) return lemma;
   return normalizeWordValue(wordData.word);
 }
 
-function normalizeSavedWord(item) {
+export function normalizeSavedWord(item) {
   if (!item || typeof item !== 'object') return null;
 
   const word = normalizeText(item.word);
@@ -35,6 +69,9 @@ function normalizeSavedWord(item) {
     cefr,
     savedAt,
   };
+
+  const fsrs = normalizeFsrsState(item.fsrs, id);
+  if (fsrs) savedWord.fsrs = fsrs;
 
   const pos = normalizeText(item.pos || item.partOfSpeech);
   const translation = normalizeText(item.translation);
@@ -155,6 +192,19 @@ export function useSavedWords() {
     return removed;
   };
 
+  const updateSavedWord = (word) => {
+    const normalized = normalizeSavedWord(word);
+    if (!normalized) return null;
+
+    setSavedWords((current) => current.map((item) => (
+      getWordId(item) === getWordId(normalized)
+        ? { ...item, ...normalized, savedAt: item.savedAt }
+        : item
+    )));
+
+    return normalized;
+  };
+
   const toggleSavedWord = (word) => {
     if (isSaved(word)) {
       return { action: 'removed', word: removeWord(word) };
@@ -172,6 +222,7 @@ export function useSavedWords() {
     isSaved,
     saveWord,
     removeWord,
+    updateSavedWord,
     toggleSavedWord,
     clearSavedWords,
     savedCount: savedWords.length,

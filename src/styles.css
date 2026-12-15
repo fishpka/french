@@ -5063,9 +5063,9 @@ textarea:focus {
 }
 
 .saved-words-review__start,
-.saved-words-review__actions button {
+.saved-words-review__show-answer {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -5075,6 +5075,41 @@ textarea:focus {
   color: #fffdf9;
   font-weight: 700;
   cursor: pointer;
+}
+
+.saved-words-review__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.saved-words-review__due-count {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(77, 124, 15, 0.26);
+  border-radius: 7px;
+  background: rgba(225, 236, 209, 0.62);
+  color: #3f6d11;
+  font-size: 0.9rem;
+}
+
+.saved-words-review__entry {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.saved-words-review__entry p,
+.saved-words-review__error {
+  margin: 0;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.saved-words-review__error {
+  color: #a62438;
+  font-weight: 700;
 }
 
 .saved-words-review__card {
@@ -5108,6 +5143,120 @@ textarea:focus {
   margin: 12px 0 0;
   color: var(--ink-muted);
   line-height: 1.65;
+}
+
+.saved-words-review__answer p {
+  margin: 10px 0 0;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.saved-words-review__show-answer {
+  min-width: min(100%, 260px);
+  min-height: 52px;
+}
+
+.saved-words-review__ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.saved-words-review__ratings button {
+  display: grid;
+  min-width: 0;
+  min-height: 58px;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.saved-words-review__ratings button:first-child {
+  border-color: #bd4353;
+  background: #fff0f1;
+  color: #8f2133;
+}
+
+.saved-words-review__ratings button:nth-child(2) {
+  border-color: #c27a3c;
+  background: #fff3e6;
+  color: #854318;
+}
+
+.saved-words-review__ratings button:nth-child(3),
+.saved-words-review__ratings button:nth-child(4) {
+  border-color: rgba(77, 124, 15, 0.38);
+  background: #f0f6e8;
+  color: #365d0f;
+}
+
+.saved-words-review__ratings button strong {
+  font-size: 0.9rem;
+}
+
+.saved-words-review__ratings button span {
+  font-size: 0.72rem;
+  opacity: 0.82;
+}
+
+.saved-words-review__ratings button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.saved-words-review__complete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(77, 124, 15, 0.26);
+  border-radius: 8px;
+  background: #f0f6e8;
+  color: #365d0f;
+}
+
+.saved-words-review__complete > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.saved-words-review__complete strong {
+  font-size: 1.05rem;
+}
+
+.saved-words-review__complete p {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.saved-words-review__complete button,
+.saved-words-review__end {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.saved-words-review__end {
+  justify-self: start;
+}
+
+.saved-words-review__start:disabled {
+  border-color: var(--line);
+  background: var(--surface-tint);
+  color: var(--ink-muted);
+  cursor: not-allowed;
 }
 
 .saved-words-review__actions {
@@ -5157,6 +5306,28 @@ textarea:focus {
 
   .saved-words-review__actions button {
     flex: 1 1 auto;
+  }
+
+  .saved-words-review__heading {
+    display: grid;
+    justify-items: start;
+  }
+
+  .saved-words-review__ratings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .saved-words-review__ratings button {
+    min-height: 64px;
+  }
+
+  .saved-words-review__complete {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .saved-words-review__complete button {
+    width: 100%;
   }
 
   .history-list {

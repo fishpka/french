@@ -10,6 +10,7 @@ import {
 } from './lib/analytics.js';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js';
 import { getWordId, useSavedWords } from './lib/savedWords.js';
+import { FSRS_ROUND_LIMIT, getFsrsReviewCounts, getNextFsrsDueAt, prepareFsrsReviewRound, rateFsrsCard } from './lib/fsrsReview.js';
 import { applySeoMetadata, getInternalHref, getPageById, getPageIdFromLocation, getRelatedGuides } from './seo.js';
 
 const FrenchLessons = lazy(() => import('./components/FrenchLessons.jsx'));
@@ -417,14 +418,20 @@ function sortSavedWords(words, sortMode) {
 function MyVocabularyPage({
   savedWords,
   savedCount,
+  onUpdate,
   onRemove,
   onClear,
 }) {
   const [activeFilter, setActiveFilter] = useState('全部');
   const [sortMode, setSortMode] = useState('recent');
   const [isReviewing, setIsReviewing] = useState(false);
+  const [roundIds, setRoundIds] = useState([]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [isReviewAnswerShown, setIsReviewAnswerShown] = useState(false);
+  const [isPreparingReview, setIsPreparingReview] = useState(false);
+  const [isSavingReview, setIsSavingReview] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewClock, setReviewClock] = useState(() => Date.now());
   const filterCounts = useMemo(() => getSavedWordFilterCounts(savedWords), [savedWords]);
   const visibleFilters = cefrFilterLevels.filter((level) => level === '全部' || filterCounts.get(level));
   const filteredWords = useMemo(() => {
@@ -434,16 +441,68 @@ function MyVocabularyPage({
     return sortSavedWords(words, sortMode);
   }, [activeFilter, filterCounts, savedWords, sortMode]);
   useEffect(() => {
-    setReviewIndex((index) => Math.min(index, Math.max(filteredWords.length - 1, 0)));
-    setIsReviewAnswerShown(false);
-  }, [activeFilter, filteredWords.length, sortMode]);
-  const reviewWord = filteredWords[reviewIndex];
+    const timer = window.setInterval(() => setReviewClock(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const reviewNow = useMemo(() => new Date(reviewClock), [reviewClock]);
+  const reviewCounts = useMemo(() => getFsrsReviewCounts(savedWords, reviewNow), [savedWords, reviewNow]);
+  const nextDueAt = useMemo(() => getNextFsrsDueAt(savedWords, reviewNow), [savedWords, reviewNow]);
+  const reviewWord = savedWords.find((item) => getWordId(item) === roundIds[reviewIndex]);
+  const isReviewRoundComplete = isReviewing && roundIds.length > 0 && reviewIndex >= roundIds.length;
 
   const handleClearAll = () => {
     if (!savedWords.length) return;
     if (window.confirm('確定要清除全部收藏的生字嗎？')) {
       onClear();
     }
+  };
+
+  const startReviewRound = async () => {
+    setIsPreparingReview(true);
+    setReviewError('');
+    try {
+      const { words, updates } = await prepareFsrsReviewRound(savedWords, new Date());
+      updates.forEach(onUpdate);
+      setRoundIds(words.map(getWordId));
+      setReviewIndex(0);
+      setIsReviewAnswerShown(false);
+      setIsReviewing(true);
+      if (words.length) {
+        trackEvent(ANALYTICS_EVENTS.SAVED_WORDS_REVIEW_STARTED, { saved_count: savedWords.length });
+      }
+    } catch {
+      setReviewError('複習排程載入失敗，請稍後再試。');
+    } finally {
+      setIsPreparingReview(false);
+    }
+  };
+
+  const rateReviewWord = async (grade) => {
+    if (!reviewWord || isSavingReview) return;
+    setIsSavingReview(true);
+    setReviewError('');
+    try {
+      const updatedWord = await rateFsrsCard(reviewWord, grade, new Date());
+      onUpdate(updatedWord);
+      const nextIndex = reviewIndex + 1;
+      setIsReviewAnswerShown(false);
+      setReviewIndex(nextIndex);
+      if (nextIndex >= roundIds.length) {
+        trackEvent(ANALYTICS_EVENTS.SAVED_WORDS_REVIEW_COMPLETED, { reviewed_count: roundIds.length });
+      }
+    } catch {
+      setReviewError('這次評分沒有儲存成功，請再試一次。');
+    } finally {
+      setIsSavingReview(false);
+    }
+  };
+
+  const endReviewRound = () => {
+    setIsReviewing(false);
+    setRoundIds([]);
+    setReviewIndex(0);
+    setIsReviewAnswerShown(false);
+    setReviewError('');
   };
 
   return (
@@ -453,7 +512,7 @@ function MyVocabularyPage({
         <section className="saved-words-hero" data-reveal>
           <p className="eyebrow">My vocabulary</p>
           <h1>我的生字</h1>
-          <p>收藏的單字和原句會保存在這個瀏覽器。複習時可依 CEFR 篩選，再展開中文釋義。</p>
+          <p>收藏的單字和原句會保存在這個瀏覽器。清單可依 CEFR 篩選，複習排程會自動優先安排到期的單字。</p>
           <strong>已收藏 {savedCount} 個單字</strong>
         </section>
 
@@ -485,44 +544,80 @@ function MyVocabularyPage({
               </label>
             </section>
 
-            <section className="saved-words-review" aria-label="單字回顧" data-reveal>
-              <div>
-                <p className="eyebrow">Quick review</p>
-                <h2>把收藏變成記得</h2>
-                <p>依目前篩選與排序，一次回想一個單字，再翻看中文釋義。</p>
+            <section className="saved-words-review" aria-label="今日生字複習" data-reveal>
+              <div className="saved-words-review__heading">
+                <div>
+                  <p className="eyebrow">Daily review · FSRS</p>
+                  <h2>今日複習</h2>
+                  <p>優先複習到期單字；每輪最多 {FSRS_ROUND_LIMIT} 張，不足時加入尚未複習的收藏字。</p>
+                </div>
+                <strong className="saved-words-review__due-count">到期 {reviewCounts.due} 張</strong>
               </div>
-              {isReviewing && reviewWord ? (
-                <article className="saved-words-review__card" aria-live="polite">
-                  <p>{reviewWord.cefr || 'Unknown'} · {reviewIndex + 1} / {filteredWords.length}</p>
-                  <h3 lang="fr">{reviewWord.word}</h3>
-                  {isReviewAnswerShown ? (
-                    <div className="saved-words-review__answer">
-                      <strong>{reviewWord.translation || frenchChineseGlosses[reviewWord.lemma] || frenchChineseGlosses[reviewWord.word] || '詞庫暫無中文釋義。'}</strong>
-                      {reviewWord.sourceSentence ? <blockquote lang="fr">{reviewWord.sourceSentence}</blockquote> : null}
-                    </div>
-                  ) : <p>先試著回想中文意思，再翻開答案。</p>}
-                  <div className="saved-words-review__actions">
-                    <button type="button" onClick={() => setIsReviewAnswerShown((shown) => !shown)}>
-                      {isReviewAnswerShown ? '隱藏答案' : '顯示答案'}
-                    </button>
-                    <button type="button" onClick={() => {
-                      setReviewIndex((index) => (index + 1) % filteredWords.length);
-                      setIsReviewAnswerShown(false);
-                    }}>下一個</button>
-                    <button type="button" onClick={() => setIsReviewing(false)}>結束複習</button>
+              {isReviewRoundComplete ? (
+                <div className="saved-words-review__complete" role="status">
+                  <BookOpenCheck size={22} aria-hidden="true" />
+                  <div>
+                    <strong>本輪完成</strong>
+                    <p>已完成 {roundIds.length} 張複習，排程已儲存在這個瀏覽器。</p>
                   </div>
+                  <button type="button" onClick={endReviewRound}>結束本輪</button>
+                </div>
+              ) : isReviewing && reviewWord ? (
+                <article className="saved-words-review__card" aria-live="polite">
+                  <p>{reviewWord.cefr || 'Unknown'} · 第 {reviewIndex + 1} / {roundIds.length} 張</p>
+                  <h3 lang="fr">{reviewWord.word}</h3>
+                  {!isReviewAnswerShown ? (
+                    <button className="saved-words-review__show-answer" type="button" onClick={() => setIsReviewAnswerShown(true)}>
+                      顯示答案
+                    </button>
+                  ) : (
+                    <>
+                      <div className="saved-words-review__answer">
+                        {reviewWord.translation || frenchChineseGlosses[reviewWord.lemma] || frenchChineseGlosses[reviewWord.word] ? (
+                          <strong>{reviewWord.translation || frenchChineseGlosses[reviewWord.lemma] || frenchChineseGlosses[reviewWord.word]}</strong>
+                        ) : null}
+                        {reviewWord.definition ? <p>{reviewWord.definition}</p> : null}
+                        {reviewWord.sourceSentence ? <blockquote lang="fr">{reviewWord.sourceSentence}</blockquote> : null}
+                        {!reviewWord.translation && !frenchChineseGlosses[reviewWord.lemma] && !frenchChineseGlosses[reviewWord.word] && !reviewWord.definition && !reviewWord.sourceSentence ? (
+                          <p>這個收藏目前沒有中文解釋或例句資料。</p>
+                        ) : null}
+                      </div>
+                      <div className="saved-words-review__ratings" aria-label="評估記憶程度">
+                        <button type="button" disabled={isSavingReview} onClick={() => rateReviewWord('Again')}>
+                          <strong>忘了</strong><span>Again</span>
+                        </button>
+                        <button type="button" disabled={isSavingReview} onClick={() => rateReviewWord('Hard')}>
+                          <strong>很吃力</strong><span>Hard</span>
+                        </button>
+                        <button type="button" disabled={isSavingReview} onClick={() => rateReviewWord('Good')}>
+                          <strong>想起來了</strong><span>Good</span>
+                        </button>
+                        <button type="button" disabled={isSavingReview} onClick={() => rateReviewWord('Easy')}>
+                          <strong>很容易</strong><span>Easy</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  <button className="saved-words-review__end" type="button" onClick={endReviewRound}>暫停本輪</button>
                 </article>
               ) : (
-                <button className="saved-words-review__start" type="button" onClick={() => {
-                  setReviewIndex(0);
-                  setIsReviewAnswerShown(false);
-                  setIsReviewing(true);
-                  trackEvent(ANALYTICS_EVENTS.SAVED_WORDS_REVIEW_STARTED, { saved_count: filteredWords.length });
-                }}>
-                  <BookOpenCheck size={17} aria-hidden="true" />
-                  開始複習 {filteredWords.length} 個單字
-                </button>
+                <div className="saved-words-review__entry">
+                  {reviewCounts.due === 0 && reviewCounts.unseen === 0 ? (
+                    <p role="status">
+                      今天沒有到期卡片。{nextDueAt ? `下次到期：${new Intl.DateTimeFormat('zh-TW', { dateStyle: 'medium', timeStyle: 'short' }).format(nextDueAt)}。` : '目前沒有待複習的卡片。'}
+                    </p>
+                  ) : reviewCounts.due === 0 ? (
+                    <p>今天沒有到期卡片，可以先複習 {Math.min(reviewCounts.unseen, FSRS_ROUND_LIMIT)} 個尚未複習的收藏字。</p>
+                  ) : (
+                    <p>共有 {reviewCounts.due} 張到期；本輪會先排到期字，再用未複習的收藏字補滿空位。</p>
+                  )}
+                  <button className="saved-words-review__start" type="button" disabled={isPreparingReview || (!reviewCounts.due && !reviewCounts.unseen)} onClick={startReviewRound}>
+                    <BookOpenCheck size={17} aria-hidden="true" />
+                    {isPreparingReview ? '正在準備…' : `開始今日複習${reviewCounts.due || reviewCounts.unseen ? ` · 最多 ${Math.min(FSRS_ROUND_LIMIT, reviewCounts.due + reviewCounts.unseen)} 張` : ''}`}
+                  </button>
+                </div>
               )}
+              {reviewError ? <p className="saved-words-review__error" role="alert">{reviewError}</p> : null}
             </section>
 
             <section className="saved-words-list" aria-label="收藏的法文生字" data-reveal>
@@ -1630,6 +1725,7 @@ export default function App() {
     isSaved,
     toggleSavedWord,
     removeWord,
+    updateSavedWord,
     clearSavedWords,
     savedCount,
   } = useSavedWords();
@@ -2198,6 +2294,7 @@ export default function App() {
       <MyVocabularyPage
         savedWords={savedWords}
         savedCount={savedCount}
+        onUpdate={updateSavedWord}
         onRemove={handleRemoveSavedWord}
         onClear={clearSavedWords}
       />
