@@ -2329,23 +2329,19 @@ export default function App() {
           </div>
           <div className="analyzer-heading__art" aria-hidden="true">
             <svg viewBox="0 0 240 200" role="presentation">
-              <defs>
-                <clipPath id="arch-opening">
-                  <path d="M83 184v-72a42 42 0 0 1 84 0v72z" />
-                </clipPath>
-                <pattern id="arch-dots" width="10" height="10" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1.2" fill="#bd8b38" opacity=".58" />
-                </pattern>
-              </defs>
-              <circle cx="193" cy="39" r="22" fill="#dfa936" stroke="#fff8ec" strokeWidth="5" />
-              <circle cx="193" cy="39" r="22" fill="none" stroke="#704a2c" strokeWidth="1.5" />
-              <path d="M64 184v-72a61 61 0 0 1 122 0v72z" fill="#bd5d37" />
-              <path d="M76 184v-72a49 49 0 0 1 98 0v72z" fill="#dfa936" />
-              <path d="M83 184v-72a42 42 0 0 1 84 0v72z" fill="#f7ead7" />
-              <rect x="78" y="68" width="96" height="116" fill="url(#arch-dots)" clipPath="url(#arch-opening)" />
-              <path d="M48 176c-10-10-8-23-1-32 10 9 13 19 8 29 2-15 10-25 21-30 2 14-4 27-18 33" fill="none" stroke="#5d7849" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M52 164c-10-3-15-9-16-18 10 1 16 7 17 15m8-7c1-9 6-15 15-18 0 10-5 16-14 20" fill="#758752" />
-              <path d="M59 184h133" stroke="#6e4b35" strokeWidth="1.5" opacity=".34" />
+              <circle cx="185" cy="43" r="23" fill="#dfa936" opacity=".88" />
+              <path d="M97 55c-8-10 7-12 0-22m24 22c-8-10 7-12 0-22m24 22c-8-10 7-12 0-22" fill="none" stroke="#9c7150" strokeWidth="3" strokeLinecap="round" />
+              <path d="M155 94h12a20 20 0 0 1 0 40h-13" fill="none" stroke="#843e2b" strokeWidth="11" strokeLinecap="round" />
+              <path d="M155 96h10a16 16 0 0 1 0 32h-10" fill="none" stroke="#f3e6d4" strokeWidth="5" strokeLinecap="round" />
+              <path d="M68 82h92l-9 65c-2 16-70 16-73 0z" fill="#bd5d37" stroke="#843e2b" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M72 113h84l-3 29c-14 8-63 9-77 0z" fill="#dfa936" />
+              <ellipse cx="114" cy="83" rx="46" ry="11" fill="#f8eddd" stroke="#843e2b" strokeWidth="2.5" />
+              <ellipse cx="114" cy="84" rx="37" ry="6.5" fill="#523522" />
+              <path d="M103 84c4-3 9-3 13 0m2 0c4-3 9-3 13 0" fill="none" stroke="#b98455" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M50 164c-9-8-9-18-3-27 8 7 11 15 7 23 3-12 10-19 20-22 1 11-4 20-16 27" fill="none" stroke="#5d7849" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M53 153c-9-2-13-7-14-15 9 1 14 5 15 13m8-6c1-8 5-13 13-16 0 8-4 14-12 17" fill="#758752" />
+              <ellipse cx="114" cy="166" rx="63" ry="10" fill="#fff9f0" stroke="#8b654a" strokeWidth="2" />
+              <path d="M71 166h86" stroke="#dfa936" strokeWidth="3" strokeLinecap="round" />
             </svg>
           </div>
         </section>
