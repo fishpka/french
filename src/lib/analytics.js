@@ -176,6 +176,9 @@ export function getRecordRange(count) {
 
 export function getSafeErrorType(error, fallback = 'unknown_error') {
   const message = String(error?.code || error?.name || error?.message || fallback).toLowerCase();
+  if (message.includes('typeerror')) return 'analysis_type_error';
+  if (message.includes('rangeerror')) return 'analysis_range_error';
+  if (message.includes('syntaxerror')) return 'analysis_syntax_error';
   if (message.includes('auth') || message.includes('login')) return 'auth_required';
   if (message.includes('network') || message.includes('fetch')) return 'network_error';
   if (message.includes('quota') || message.includes('limit')) return 'quota_error';

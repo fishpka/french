@@ -1741,7 +1741,8 @@ export default function App() {
         return { analysis: createEmptyAnalysis(), error };
       }
     },
-    [submittedText, nlpTokenMap, frenchDataVersion],
+    // Include the request counter so a user retrying the same draft gets a fresh run.
+    [submittedText, nlpTokenMap, frenchDataVersion, analysisRequest],
   );
   const analysis = analysisResult.analysis;
   const hasCurrentAnalysis = Boolean(submittedText && text === submittedText && !analysisResult.error);
