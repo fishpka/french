@@ -41,6 +41,25 @@ export function buildPageSchema(config, page) {
     };
   }
 
+  if (page.schemaType === 'LearningResource') {
+    return {
+      ...common,
+      learningResourceType: page.content?.learningResourceType || '法語課程',
+      educationalLevel: page.content?.courseLevel,
+      teaches: page.content?.intro,
+      provider: {
+        '@type': 'Organization',
+        name: config.siteName,
+        url: getAbsoluteUrl(config, '/'),
+      },
+      isPartOf: {
+        '@type': 'WebSite',
+        name: config.siteName,
+        url: getAbsoluteUrl(config, '/'),
+      },
+    };
+  }
+
   return {
     ...common,
     isPartOf: {
@@ -65,5 +84,5 @@ export function buildBreadcrumbSchema(config, page) {
 }
 
 export function getGuidePages(config, currentPage) {
-  return config.pages.filter((page) => page.index !== false && page.id !== currentPage);
+  return config.pages.filter((page) => page.index !== false && page.guide !== false && page.id !== currentPage);
 }

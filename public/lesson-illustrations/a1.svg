@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" role="img" aria-labelledby="title desc">
+  <title id="title">兩位朋友用法語互相介紹</title>
+  <desc id="desc">溫暖明亮的插畫：兩位朋友在巴黎街角相遇，對話泡泡寫著 Bonjour 和 Enchanté。</desc>
+  <defs>
+    <pattern id="grain" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".8" fill="#775b45" opacity=".12"/><circle cx="10" cy="11" r=".6" fill="#775b45" opacity=".1"/></pattern>
+  </defs>
+  <rect width="720" height="480" rx="28" fill="#f6e9d8"/>
+  <circle cx="554" cy="112" r="61" fill="#edbd78" opacity=".75"/>
+  <path d="M0 358c104-45 181-30 267-8 123 32 249 6 453-46v176H0z" fill="#d9ddd0"/>
+  <path d="M465 170V97c0-10 8-18 18-18h133c10 0 18 8 18 18v261H465z" fill="#e7c7a2"/>
+  <path d="M495 152V110h50v42zm72 0V110h48v42z" fill="#91a99a"/>
+  <path d="M525 358v-74c0-28 21-50 48-50s48 22 48 50v74" fill="#cf8057"/>
+  <path d="M175 386c4-76 22-118 67-118s67 42 71 118" fill="#5e786c"/>
+  <path d="M221 238c-7-52 9-86 43-86 34 0 54 28 52 69-1 26-13 47-29 56-29 16-61-4-66-39" fill="#d99d77"/>
+  <path d="M214 211c2-57 23-87 62-87 28 0 47 14 54 43-24-7-35-20-42-34-12 26-35 40-74 42z" fill="#423630"/>
+  <path d="M194 285c17-13 31-20 49-20 19 0 34 7 48 20l-22 30h-52z" fill="#f5eee2"/>
+  <path d="M382 386c4-75 22-118 66-118 45 0 66 43 70 118" fill="#d78359"/>
+  <path d="M424 238c-7-51 9-84 42-84 35 0 53 28 52 68-2 27-13 48-30 57-28 16-59-4-64-41" fill="#a96b50"/>
+  <path d="M416 206c4-53 24-80 60-80 30 0 47 18 51 47-19-5-33-17-42-32-10 20-33 34-69 37z" fill="#67463b"/>
+  <path d="M410 282c17-12 35-18 56-18 17 0 31 7 44 19l-20 29h-61z" fill="#f4e8d7"/>
+  <path d="M245 286c23 13 55 12 78-2M418 285c18 11 43 11 62 0" fill="none" stroke="#744d3e" stroke-linecap="round" stroke-width="4"/>
+  <path d="M110 86h183a18 18 0 0 1 18 18v49a18 18 0 0 1-18 18H198l-29 27 5-27h-64a18 18 0 0 1-18-18v-49a18 18 0 0 1 18-18" fill="#fffaf1"/>
+  <text x="201" y="137" text-anchor="middle" font-family="Georgia,serif" font-size="28" font-style="italic" fill="#a95639">Bonjour !</text>
+  <path d="M390 58h206a17 17 0 0 1 17 17v41a17 17 0 0 1-17 17h-66l6 20-30-20H390a17 17 0 0 1-17-17V75a17 17 0 0 1 17-17" fill="#fffaf1"/>
+  <text x="493" y="102" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-style="italic" fill="#536d5f">Enchanté !</text>
+  <path d="M93 387c15-20 27-22 40-4m-40 5c-14-19-28-19-39-2m554 12c13-17 25-18 37-3m-38 3c-12-16-25-17-35-1" fill="none" stroke="#a56b50" stroke-linecap="round" stroke-width="5"/>
+  <rect width="720" height="480" rx="28" fill="url(#grain)"/>
+</svg>

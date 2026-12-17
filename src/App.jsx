@@ -2302,13 +2302,14 @@ export default function App() {
     );
   }
 
-  if (page === 'lessons') {
+  if (page === 'lessons' || page.startsWith('lessons-')) {
     const { content } = getPageById(page);
+    const initialLevel = page === 'lessons-beginner' ? 'beginner' : content.courseLevel || 'A1';
     return (
       <>
         <Navbar page={page} savedCount={savedCount} />
         <Suspense fallback={<main className="app-shell lessons-intro"><h1>{content.h1}</h1><p role="status">正在載入課程…</p></main>}>
-          <FrenchLessons content={content} />
+          <FrenchLessons content={content} initialLevel={initialLevel} pageId={page} />
         </Suspense>
       </>
     );

@@ -45,7 +45,7 @@
       "path": "/lessons/",
       "title": "每日五分鐘法語｜新手發音、A1–C2 分級與教材回顧｜French",
       "description": "新手及 A1 到 C2 各程度每天更新一堂五分鐘法語課，包含可播放的單字與例句發音；每個程度的舊教材都收錄在該課程下方。",
-      "lastmod": "2026-12-14",
+      "lastmod": "2026-12-17",
       "breadcrumb": [
         { "name": "French 詞頻分析器", "path": "/" },
         { "name": "五分鐘法語", "path": "/lessons/" }
@@ -54,6 +54,146 @@
       "content": {
         "h1": "五分鐘法語",
         "intro": "從新手發音或 A1 到 C2 選擇程度，每天的新教材直接放在該程度中；過往教材也能在同一級數下方找到。"
+      }
+    },
+    {
+      "id": "lessons-beginner",
+      "path": "/lessons/debutant/",
+      "title": "法語字母與發音入門｜零基礎法文發音課｜French",
+      "description": "從法文字母名稱開始，練習母音、鼻音、重音符號與常見拼讀規則。零基礎新手可播放法文語音，跟讀第一句自我介紹。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "法語新手發音", "path": "/lessons/debutant/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "法語字母與發音入門",
+        "intro": "從 26 個法文字母開始，逐步認識母音、鼻音、重音符號和第一句日常法語。適合完全零基礎的學習者。",
+        "courseLevel": "零基礎",
+        "learningResourceType": "法語發音課程"
+      }
+    },
+    {
+      "id": "lessons-a1",
+      "path": "/lessons/a1/",
+      "title": "A1 法語入門課｜自我介紹、問路與日常對話｜French",
+      "description": "用五分鐘 A1 法語課練習自我介紹、日常作息、問路、麵包店購物和天氣。含單字、基礎句型、法文發音與小測驗。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "A1 法語入門", "path": "/lessons/a1/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "A1 法語入門：日常單字與簡單對話",
+        "intro": "從自我介紹、日常作息、問路和購物開始。每堂五分鐘，聽單字發音、練一個基礎句型，再用小測驗複習。",
+        "courseLevel": "A1",
+        "learningResourceType": "法語課程"
+      }
+    },
+    {
+      "id": "lessons-a2",
+      "path": "/lessons/a2/",
+      "title": "A2 法語課程｜邀約、過去式與近期未來｜French",
+      "description": "透過 A2 五分鐘法語課練習邀約、旅館入住、複合過去式、比較句和近期未來式。每課附法文語音、例句與自測。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "A2 法語課程", "path": "/lessons/a2/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "A2 法語課程：開始描述過去與未來",
+        "intro": "用生活情境練習近期未來式、複合過去式、比較句和禮貌邀約。聽例句、跟讀，再完成一題快速自測。",
+        "courseLevel": "A2",
+        "learningResourceType": "法語課程"
+      }
+    },
+    {
+      "id": "lessons-b1",
+      "path": "/lessons/b1/",
+      "title": "B1 中級法語課｜敘事、建議與清楚表達意見｜French",
+      "description": "B1 五分鐘法語練習涵蓋過去敘事、委婉請求、工作郵件、關係代名詞、因果連接詞與意見表達，並附發音和例句。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "B1 中級法語", "path": "/lessons/b1/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "B1 中級法語：敘事、建議與意見表達",
+        "intro": "練習未完成過去式、禮貌請求、工作郵件和關係代名詞，提升敘事與表達觀點的能力。每課包含法文語音和自測。",
+        "courseLevel": "B1",
+        "learningResourceType": "法語課程"
+      }
+    },
+    {
+      "id": "lessons-b2",
+      "path": "/lessons/b2/",
+      "title": "B2 進階法語課程｜條件句、讓步與論證｜French",
+      "description": "B2 法語課練習條件句、讓步表達、證據強度與多角度論述。透過五分鐘單字、文法、例句發音和自測，建立精確表達。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "B2 進階法語", "path": "/lessons/b2/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "B2 進階法語：條件句、讓步與論證",
+        "intro": "學習用條件句提出方案、用讓步句平衡立場，並精準描述證據能支持的結論。課程附法文語音與快速自測。",
+        "courseLevel": "B2",
+        "learningResourceType": "法語課程"
+      }
+    },
+    {
+      "id": "lessons-c1",
+      "path": "/lessons/c1/",
+      "title": "C1 高級法語課｜虛擬式、轉述與細緻論述｜French",
+      "description": "C1 法語課程透過虛擬式、過去假設和間接引述，練習保留語氣、轉述觀點並精確表達限制。含逐句發音和自測。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "C1 高級法語", "path": "/lessons/c1/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "C1 高級法語：虛擬式與精確轉述",
+        "intro": "運用虛擬式、間接引述和過去假設，處理讓步、轉述與論述中的細微限制。每課搭配法文發音和自測。",
+        "courseLevel": "C1",
+        "learningResourceType": "法語課程"
+      }
+    },
+    {
+      "id": "lessons-c2",
+      "path": "/lessons/c2/",
+      "title": "C2 精通法語課｜語域、隱含推論與精準改寫｜French",
+      "description": "C2 法語課聚焦隱含推論、語域差異、證據邊界與精準改寫。透過高階詞彙、例句發音和自測，練習細緻而自然的表達。",
+      "lastmod": "2026-12-17",
+      "guide": false,
+      "breadcrumb": [
+        { "name": "French 詞頻分析器", "path": "/" },
+        { "name": "五分鐘法語", "path": "/lessons/" },
+        { "name": "C2 精通法語", "path": "/lessons/c2/" }
+      ],
+      "schemaType": "LearningResource",
+      "content": {
+        "h1": "C2 精通法語：語域、推論與精準表達",
+        "intro": "深入辨認話語中的推論界線、語域和隱含保留，並把主張調整到符合證據範圍。課程含法文語音和自測。",
+        "courseLevel": "C2",
+        "learningResourceType": "法語課程"
       }
     },
     {

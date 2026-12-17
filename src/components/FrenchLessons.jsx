@@ -3,6 +3,7 @@ import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
 import { frenchDailyLessons, getDailyLessonState } from '../data/frenchDailyLessons.mjs';
 import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
+import { getInternalHref } from '../seo.js';
 
 const alphabet = [
   ['A', '/a/', 'A'], ['B', '/be/', 'bé'], ['C', '/se/', 'cé'], ['D', '/de/', 'dé'],
@@ -247,6 +248,18 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
           <h2 id="lesson-title" ref={titleRef} tabIndex={-1}>{lesson.title}</h2>
           <p>{lesson.goal}</p>
         </div>
+        {['A1', 'A2'].includes(lesson.level) && (
+          <figure className={`lesson-card__illustration lesson-card__illustration--${lesson.level.toLowerCase()}`}>
+            <img
+              src={`${import.meta.env.BASE_URL}lesson-illustrations/${lesson.level.toLowerCase()}.svg`}
+              alt={lesson.level === 'A1' ? '兩位朋友在巴黎街角用法語互相介紹' : '朋友在咖啡館用法語安排週末行程'}
+              width="720"
+              height="480"
+              loading="eager"
+              decoding="async"
+            />
+          </figure>
+        )}
       </header>
 
       <audio ref={audioRef} preload="none" onEnded={() => setClip(null)} />
@@ -325,31 +338,23 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
   );
 }
 
-export default function FrenchLessons({ content }) {
-  const [selectedId, setSelectedId] = useState('A1');
+export default function FrenchLessons({ content, initialLevel = 'A1', pageId = 'lessons' }) {
+  const selectedId = initialLevel;
   const [selectedDailyId, setSelectedDailyId] = useState(null);
   const titleRef = useRef(null);
   const startedLevels = useRef(new Set());
   const completedLevels = useRef(new Set());
   const lessonOptions = [
-    { id: 'beginner', level: '新手', title: '字母與發音' },
-    ...['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({ id: level, level, title: '每日教材' })),
+    { id: 'lessons-beginner', level: '新手', title: '字母與發音', selectedId: 'beginner' },
+    ...['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({ id: `lessons-${level.toLowerCase()}`, level, title: '每日教材', selectedId: level })),
   ];
   const dailyState = getDailyLessonState();
   const levelDailyLessons = frenchDailyLessons.filter((lesson) => lesson.level === selectedId);
   const selectedLevelLesson = frenchLessons.find((lesson) => lesson.level === selectedId);
   const dailyIndex = levelDailyLessons.length ? dailyState.dayNumber % levelDailyLessons.length : 0;
   const todayLesson = levelDailyLessons[dailyIndex];
-  const publishedCount = Math.min(dailyState.dayNumber + 1, levelDailyLessons.length);
-  const levelCycle = levelDailyLessons.length ? Math.floor(dailyState.dayNumber / levelDailyLessons.length) : 0;
   const dailyArchive = levelDailyLessons
-    .slice(0, publishedCount)
-    .map((lesson, index) => {
-      const lastPublishedDay = index <= dailyIndex
-        ? levelCycle * levelDailyLessons.length + index
-        : Math.max(0, levelCycle - 1) * levelDailyLessons.length + index;
-      return { lesson, daysAgo: dailyState.dayNumber - lastPublishedDay, courseNumber: index + 1, source: 'daily' };
-    })
+    .map((lesson, index) => ({ lesson, courseNumber: index + 1, source: 'daily' }))
     .filter(({ lesson }) => lesson.id !== todayLesson?.id);
   const archiveItems = [
     ...dailyArchive,
@@ -360,14 +365,12 @@ export default function FrenchLessons({ content }) {
       source: 'core',
       id: `core-${selectedLevelLesson.id}`,
     }] : []),
-  ].sort((a, b) => (a.daysAgo ?? Number.MAX_SAFE_INTEGER) - (b.daysAgo ?? Number.MAX_SAFE_INTEGER));
+  ].sort((a, b) => (a.courseNumber ?? Number.MAX_SAFE_INTEGER) - (b.courseNumber ?? Number.MAX_SAFE_INTEGER));
   const selectedArchiveItem = selectedDailyId
     ? archiveItems.find((item) => (item.id || item.lesson.id) === selectedDailyId)
     : null;
   const activeDailyLesson = selectedArchiveItem?.lesson || todayLesson;
-  const activeDailyDaysAgo = selectedArchiveItem?.daysAgo ?? 0;
   const activeDailyDate = new Date();
-  activeDailyDate.setDate(activeDailyDate.getDate() - activeDailyDaysAgo);
 
   function trackLessonStart(cefr) {
     if (startedLevels.current.has(cefr)) return;
@@ -393,24 +396,24 @@ export default function FrenchLessons({ content }) {
         <h1>{content.h1}</h1>
         <p>{content.intro}</p>
       </header>
-      <div className="lesson-levels" role="group" aria-label="選擇法語程度">
+      <nav className="lesson-levels" aria-label="選擇法語程度">
         {lessonOptions.map((lesson) => (
-          <button
+          <a
             key={lesson.id}
-            type="button"
-            aria-pressed={selectedId === lesson.id}
-            onClick={() => { setSelectedId(lesson.id); setSelectedDailyId(null); }}
+            href={getInternalHref(lesson.id)}
+            aria-current={pageId === lesson.id ? 'page' : undefined}
+            className={selectedId === lesson.selectedId ? 'is-selected' : undefined}
           >
             <strong>{lesson.level}</strong>
             <span>{lesson.title}</span>
-          </button>
+          </a>
         ))}
-      </div>
+      </nav>
       {selectedId !== 'beginner' ? (
         <>
           <div className="daily-lesson-heading">
             <div>
-              <p className="eyebrow">{selectedId} · {selectedDailyId ? (selectedArchiveItem?.source === 'core' ? '原有教材' : '往期教材') : '今日新課'}{selectedArchiveItem?.source !== 'core' ? ` · ${new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric' }).format(activeDailyDate)}` : ''}</p>
+              <p className="eyebrow">{selectedId} · {selectedDailyId ? (selectedArchiveItem?.source === 'core' ? '原有教材' : '教材庫') : `今日新課 · ${new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric' }).format(activeDailyDate)}`}</p>
               <h2>{selectedDailyId ? '往期教材' : `${selectedId} 今日教材`}</h2>
               <p>{selectedDailyId ? '這個程度的過往課程都收錄在下方，可以隨時回顧。' : '本程度每天更新一堂課：聽單字、練句型，最後用一題小測驗確認記住了。'}</p>
             </div>
@@ -432,20 +435,35 @@ export default function FrenchLessons({ content }) {
               <span>{archiveItems.length} 堂</span>
             </header>
             <div className="daily-archive__grid">
-              {archiveItems.map(({ lesson, daysAgo, courseNumber, source, id }) => (
-                <button
+              {archiveItems.map(({ lesson, courseNumber, source, id }) => (
+                <article
                   className="daily-archive__item"
-                  type="button"
                   key={id || lesson.id}
-                  onClick={() => {
-                    setSelectedDailyId(id || lesson.id);
-                    requestAnimationFrame(() => titleRef.current?.focus());
-                  }}
                 >
-                  <span className="daily-archive__date">{source === 'core' ? '原有分級課程' : `${daysAgo === 1 ? '昨日' : `${daysAgo} 天前`} · 第 ${String(courseNumber).padStart(2, '0')} 課`}</span>
+                  <span className="daily-archive__date">{source === 'core' ? '原有分級課程' : `過往教材 · 第 ${String(courseNumber).padStart(2, '0')} 課`}</span>
                   <strong>{lesson.title}</strong>
                   <span>{lesson.goal}</span>
-                </button>
+                    <button
+                    className="daily-archive__open"
+                    type="button"
+                    onClick={() => {
+                      setSelectedDailyId(id || lesson.id);
+                      requestAnimationFrame(() => titleRef.current?.focus());
+                    }}
+                  >開啟教材</button>
+                  <details className="daily-archive__details">
+                    <summary>展開單字、文法與例句</summary>
+                    <ul>{lesson.words.map(([word, meaning]) => <li key={word}><strong lang="fr">{word}</strong> · {meaning}</li>)}</ul>
+                    <p><strong>{lesson.grammar}</strong> {lesson.explanation}</p>
+                    <p lang="fr">{lesson.example}</p>
+                    <p>{lesson.translation}</p>
+                    <p><strong>發音提示：</strong>{lesson.pronunciation}</p>
+                    <p><strong>開口練習：</strong>{lesson.practice}</p>
+                    <p><strong>快速自測：</strong>{lesson.quiz.prompt}</p>
+                    <ol>{lesson.quiz.options.map((option) => <li key={option}>{option}</li>)}</ol>
+                    <p><strong>答案解析：</strong>{lesson.quiz.feedback}</p>
+                  </details>
+                </article>
               ))}
             </div>
             {!archiveItems.length && <p className="daily-archive__empty">每日新課會在這裡累積，往後可以隨時回來複習。</p>}
