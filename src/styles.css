@@ -5661,7 +5661,7 @@ textarea:focus {
 
 .lesson-levels {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   margin: 26px 0 18px;
 }
@@ -5927,6 +5927,130 @@ button.lesson-next:hover {
   line-height: 1.65;
 }
 
+.beginner-audio-note {
+  margin: 0;
+  padding: 12px clamp(16px, 4vw, 32px) 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.beginner-section-copy {
+  margin: 0 0 12px;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.beginner-alphabet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.beginner-alphabet li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.beginner-alphabet li > strong {
+  color: var(--accent-strong);
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+
+.beginner-alphabet li > span,
+.beginner-sound__title span {
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-variant-numeric: lining-nums;
+}
+
+.beginner-alphabet .beginner-speak-button {
+  min-height: 44px;
+  margin-top: 3px;
+  padding-inline: 8px;
+  font-size: 0.82rem;
+}
+
+.beginner-sounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.beginner-sound {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.beginner-sound__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.beginner-sound__title strong {
+  color: var(--accent-strong);
+  font-size: 1.15rem;
+}
+
+.beginner-sound > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.beginner-sound .lesson-audio-button {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.beginner-greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-tint);
+}
+
+.beginner-greeting > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.beginner-greeting strong {
+  color: var(--ink);
+  font-size: clamp(1rem, 3vw, 1.2rem);
+}
+
+.beginner-greeting span {
+  color: var(--ink-muted);
+}
+
+.beginner-greeting + .beginner-section-copy {
+  margin: 10px 0 0;
+}
+
 .seo-static-page audio {
   max-width: 100%;
 }
@@ -5944,6 +6068,15 @@ button.lesson-next:hover {
 
   .lesson-example {
     flex-wrap: wrap;
+  }
+
+  .beginner-sounds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .beginner-greeting {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 

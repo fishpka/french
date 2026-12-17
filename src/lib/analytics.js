@@ -84,7 +84,7 @@ function isSensitiveValue(value) {
 }
 
 function normalizeEventValue(key, value) {
-  if (key === 'audio_kind') return value === 'word' || value === 'example' ? value : undefined;
+  if (key === 'audio_kind') return ['word', 'example', 'letter'].includes(value) ? value : undefined;
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
   if (typeof value !== 'string') return undefined;

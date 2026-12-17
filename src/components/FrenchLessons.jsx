@@ -3,6 +3,147 @@ import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
 import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
 
+const alphabet = [
+  ['A', '/a/', 'A'], ['B', '/be/', 'bé'], ['C', '/se/', 'cé'], ['D', '/de/', 'dé'],
+  ['E', '/ə/', 'e'], ['F', '/ɛf/', 'effe'], ['G', '/ʒe/', 'gé'], ['H', '/aʃ/', 'hache'],
+  ['I', '/i/', 'i'], ['J', '/ʒi/', 'ji'], ['K', '/ka/', 'ka'], ['L', '/ɛl/', 'elle'],
+  ['M', '/ɛm/', 'emme'], ['N', '/ɛn/', 'enne'], ['O', '/o/', 'o'], ['P', '/pe/', 'pé'],
+  ['Q', '/ky/', 'ku'], ['R', '/ɛʁ/', 'erre'], ['S', '/ɛs/', 'esse'], ['T', '/te/', 'té'],
+  ['U', '/y/', 'u'], ['V', '/ve/', 'vé'], ['W', '/dubləve/', 'double vé'],
+  ['X', '/iks/', 'ixe'], ['Y', '/iɡʁɛk/', 'i grec'], ['Z', '/zɛd/', 'zède'],
+];
+
+const soundLessons = [
+  { text: 'é', sound: '/e/', example: 'été', hint: '像較緊的「ㄟ」；é 常出現在詞尾，例如 été。' },
+  { text: 'è · ê', sound: '/ɛ/', example: 'mère · fête', hint: '嘴巴張開一些，像「ㄝ」；è 和 ê 常讀作 /ɛ/。' },
+  { text: 'u', sound: '/y/', example: 'tu', hint: '先發「ㄧ」的口型，再把嘴唇圓起來。' },
+  { text: 'ou', sound: '/u/', example: 'bonjour', hint: '像中文「ㄨ」，注意不要和法文 u 混在一起。' },
+  { text: 'an · en', sound: '/ɑ̃/', example: 'enfant', hint: '鼻音，不要把 n 完整唸出來。' },
+  { text: 'on', sound: '/ɔ̃/', example: 'bonjour', hint: '讓聲音從鼻腔共鳴，結尾的 n 不另外唸。' },
+  { text: 'oi', sound: '/wa/', example: 'moi', hint: '連成「哇」的滑音。' },
+  { text: 'ç', sound: '/s/', example: 'garçon', hint: 'c 加上 cedilla 後，在 a、o、u 前讀作 /s/。' },
+];
+
+function BeginnerLesson({ titleRef, onAudioPlayed }) {
+  const [playingId, setPlayingId] = useState('');
+  const [audioError, setAudioError] = useState(false);
+  const utteranceRef = useRef(null);
+
+  useEffect(() => () => {
+    if (utteranceRef.current && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
+
+  function speak(id, text, kind = 'word') {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setAudioError(true);
+      return;
+    }
+    setAudioError(false);
+    if (playingId === id) {
+      window.speechSynthesis.cancel();
+      utteranceRef.current = null;
+      setPlayingId('');
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR';
+    utterance.rate = 0.82;
+    const frenchVoice = window.speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith('fr'));
+    if (frenchVoice) utterance.voice = frenchVoice;
+    utterance.onstart = () => {
+      setPlayingId(id);
+      onAudioPlayed('A1', kind);
+    };
+    utterance.onend = () => {
+      if (utteranceRef.current === utterance) setPlayingId('');
+    };
+    utterance.onerror = (event) => {
+      if (utteranceRef.current !== utterance || event.error === 'canceled' || event.error === 'interrupted') return;
+      setPlayingId('');
+      setAudioError(true);
+    };
+    utteranceRef.current = utterance;
+    setPlayingId(id);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function speakButton(id, text, label, kind = 'word') {
+    const isPlaying = playingId === id;
+    const Icon = isPlaying ? Pause : Volume2;
+    return (
+      <button
+        className="lesson-audio-button beginner-speak-button"
+        type="button"
+        onClick={() => speak(id, text, kind)}
+        aria-label={`${isPlaying ? '暫停' : '播放'}法文發音：${label}`}
+      >
+        <Icon size={17} aria-hidden="true" />
+        {isPlaying ? '暫停' : '播放'}
+      </button>
+    );
+  }
+
+  return (
+    <article className="lesson-card beginner-card" aria-labelledby="beginner-title">
+      <header className="lesson-card__heading">
+        <span className="lesson-level">新手</span>
+        <div>
+          <h2 id="beginner-title" ref={titleRef} tabIndex={-1}>法語字母與發音入門</h2>
+          <p>從字母名稱、常見母音到第一句招呼，零基礎也能跟著聽、跟著唸。</p>
+        </div>
+      </header>
+      <p className="beginner-audio-note" role="status">
+        {audioError ? '目前無法播放法文語音，請確認瀏覽器支援語音播放。' : '點擊播放即可聽法文語音；發音由裝置的法文語音提供。'}
+      </p>
+
+      <section className="lesson-section" aria-labelledby="beginner-alphabet-title">
+        <header className="lesson-section__heading">
+          <h3 id="beginner-alphabet-title">1. 認識 26 個字母</h3><span>約 2 分鐘</span>
+        </header>
+        <p className="beginner-section-copy">點字母旁的播放鍵，先聽法文的字母名稱，再看音標跟讀。</p>
+        <ol className="beginner-alphabet">
+          {alphabet.map(([letter, ipa, spoken]) => (
+            <li key={letter}>
+              <strong lang="fr">{letter}</strong>
+              <span>{ipa}</span>
+              {speakButton(`letter-${letter}`, spoken, `字母 ${letter}`, 'letter')}
+            </li>
+          ))}
+        </ol>
+        <p className="beginner-section-copy">小提醒：法文的 R 從喉嚨後方發出；U /y/ 和 OU /u/ 是兩個不同的音。</p>
+      </section>
+
+      <section className="lesson-section" aria-labelledby="beginner-sounds-title">
+        <header className="lesson-section__heading">
+          <h3 id="beginner-sounds-title">2. 幾個最常見的發音線索</h3><span>約 2 分鐘</span>
+        </header>
+        <div className="beginner-sounds">
+          {soundLessons.map((item) => (
+            <article className="beginner-sound" key={item.text}>
+              <div className="beginner-sound__title"><strong lang="fr">{item.text}</strong><span>{item.sound}</span></div>
+              <p>{item.hint}</p>
+              {speakButton(`sound-${item.text}`, item.example, item.example)}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="lesson-section" aria-labelledby="beginner-practice-title">
+        <header className="lesson-section__heading">
+          <h3 id="beginner-practice-title">3. 開口說第一句</h3><span>約 1 分鐘</span>
+        </header>
+        <div className="beginner-greeting">
+          <div><strong lang="fr">Bonjour ! Je m’appelle Célia.</strong><span>你好！我叫 Célia。</span></div>
+          {speakButton('greeting', 'Bonjour ! Je m’appelle Célia.', 'Bonjour, je m’appelle Célia', 'example')}
+        </div>
+        <p className="beginner-section-copy">跟讀兩次：先慢慢唸 Bonjour，再連起來說 Je m’appelle⋯⋯，最後換成自己的名字。</p>
+      </section>
+    </article>
+  );
+}
+
 function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
   const audioRef = useRef(null);
   const [clip, setClip] = useState(null);
@@ -152,10 +293,15 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
 }
 
 export default function FrenchLessons({ content }) {
-  const [selected, setSelected] = useState(0);
+  const [selectedId, setSelectedId] = useState('beginner');
   const titleRef = useRef(null);
   const startedLevels = useRef(new Set());
   const completedLevels = useRef(new Set());
+  const lessonOptions = [
+    { id: 'beginner', level: '新手', title: '字母與發音' },
+    ...frenchLessons,
+  ];
+  const selectedLesson = frenchLessons.find((lesson) => lesson.id === selectedId);
 
   function trackLessonStart(cefr) {
     if (startedLevels.current.has(cefr)) return;
@@ -175,8 +321,9 @@ export default function FrenchLessons({ content }) {
     trackEvent(ANALYTICS_EVENTS.FRENCH_LESSON_QUIZ_COMPLETED, { cefr });
   }
 
-  const nextLesson = selected + 1 < frenchLessons.length ? () => {
-    setSelected(selected + 1);
+  const selectedLevelIndex = frenchLessons.findIndex((lesson) => lesson.id === selectedId);
+  const nextLesson = selectedLevelIndex >= 0 && selectedLevelIndex + 1 < frenchLessons.length ? () => {
+    setSelectedId(frenchLessons[selectedLevelIndex + 1].id);
     requestAnimationFrame(() => titleRef.current?.focus());
   } : null;
 
@@ -187,26 +334,30 @@ export default function FrenchLessons({ content }) {
         <p>{content.intro}</p>
       </header>
       <div className="lesson-levels" role="group" aria-label="選擇法語程度">
-        {frenchLessons.map((lesson, index) => (
+        {lessonOptions.map((lesson) => (
           <button
             key={lesson.id}
             type="button"
-            aria-pressed={selected === index}
-            onClick={() => setSelected(index)}
+            aria-pressed={selectedId === lesson.id}
+            onClick={() => setSelectedId(lesson.id)}
           >
             <strong>{lesson.level}</strong>
             <span>{lesson.title}</span>
           </button>
         ))}
       </div>
-      <Lesson
-        key={frenchLessons[selected].id}
-        lesson={frenchLessons[selected]}
-        onNext={nextLesson}
-        titleRef={titleRef}
-        onAudioPlayed={trackLessonAudio}
-        onQuizCompleted={trackQuizCompletion}
-      />
+      {selectedId === 'beginner' ? (
+        <BeginnerLesson key="beginner" titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
+      ) : (
+        <Lesson
+          key={selectedLesson.id}
+          lesson={selectedLesson}
+          onNext={nextLesson}
+          titleRef={titleRef}
+          onAudioPlayed={trackLessonAudio}
+          onQuizCompleted={trackQuizCompletion}
+        />
+      )}
     </main>
   );
 }

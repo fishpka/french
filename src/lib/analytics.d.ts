@@ -77,7 +77,7 @@ export interface AnalyticsEventDataMap {
   saved_words_review_started: { saved_count: number };
   saved_words_review_completed: { reviewed_count: number };
   french_lesson_started: { cefr: CefrLevel };
-  french_lesson_audio_played: { cefr: CefrLevel; audio_kind: 'word' | 'example' };
+  french_lesson_audio_played: { cefr: CefrLevel; audio_kind: 'word' | 'example' | 'letter' };
   french_lesson_quiz_completed: { cefr: CefrLevel };
 }
 
