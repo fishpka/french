@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
+import { frenchDailyLessons, getDailyLessonState } from '../data/frenchDailyLessons.mjs';
 import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
 
 const alphabet = [
@@ -146,6 +147,7 @@ function BeginnerLesson({ titleRef, onAudioPlayed }) {
 
 function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
   const audioRef = useRef(null);
+  const utteranceRef = useRef(null);
   const [clip, setClip] = useState(null);
   const [audioError, setAudioError] = useState(false);
   const [choice, setChoice] = useState(null);
@@ -154,15 +156,46 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
 
   useEffect(() => {
     const audio = audioRef.current;
-    return () => audio?.pause();
-  }, []);
+    return () => {
+      audio?.pause();
+      if (lesson.useSpeech && utteranceRef.current && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, [lesson.useSpeech]);
 
   async function play(id) {
     const audio = audioRef.current;
     setAudioError(false);
     if (clip === id) {
-      audio.pause();
+      if (lesson.useSpeech && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      else audio.pause();
+      utteranceRef.current = null;
       setClip(null);
+      return;
+    }
+
+    if (lesson.useSpeech) {
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        setAudioError(true);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(term);
+      utterance.lang = 'fr-FR';
+      utterance.rate = 0.86;
+      const frenchVoice = window.speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith('fr'));
+      if (frenchVoice) utterance.voice = frenchVoice;
+      utterance.onstart = () => onAudioPlayed(lesson.level, id === 'example' ? 'example' : 'word');
+      utterance.onend = () => {
+        if (utteranceRef.current === utterance) setClip(null);
+      };
+      utterance.onerror = (event) => {
+        if (utteranceRef.current !== utterance || event.error === 'canceled' || event.error === 'interrupted') return;
+        setClip(null);
+        setAudioError(true);
+      };
+      utteranceRef.current = utterance;
+      setClip(id);
+      window.speechSynthesis.speak(utterance);
       return;
     }
 
@@ -293,15 +326,48 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
 }
 
 export default function FrenchLessons({ content }) {
-  const [selectedId, setSelectedId] = useState('beginner');
+  const [selectedId, setSelectedId] = useState('A1');
+  const [selectedDailyId, setSelectedDailyId] = useState(null);
   const titleRef = useRef(null);
   const startedLevels = useRef(new Set());
   const completedLevels = useRef(new Set());
   const lessonOptions = [
     { id: 'beginner', level: '新手', title: '字母與發音' },
-    ...frenchLessons,
+    ...['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({ id: level, level, title: '每日教材' })),
   ];
-  const selectedLesson = frenchLessons.find((lesson) => lesson.id === selectedId);
+  const dailyState = getDailyLessonState();
+  const levelDailyLessons = frenchDailyLessons.filter((lesson) => lesson.level === selectedId);
+  const selectedLevelLesson = frenchLessons.find((lesson) => lesson.level === selectedId);
+  const dailyIndex = levelDailyLessons.length ? dailyState.dayNumber % levelDailyLessons.length : 0;
+  const todayLesson = levelDailyLessons[dailyIndex];
+  const publishedCount = Math.min(dailyState.dayNumber + 1, levelDailyLessons.length);
+  const levelCycle = levelDailyLessons.length ? Math.floor(dailyState.dayNumber / levelDailyLessons.length) : 0;
+  const dailyArchive = levelDailyLessons
+    .slice(0, publishedCount)
+    .map((lesson, index) => {
+      const lastPublishedDay = index <= dailyIndex
+        ? levelCycle * levelDailyLessons.length + index
+        : Math.max(0, levelCycle - 1) * levelDailyLessons.length + index;
+      return { lesson, daysAgo: dailyState.dayNumber - lastPublishedDay, courseNumber: index + 1, source: 'daily' };
+    })
+    .filter(({ lesson }) => lesson.id !== todayLesson?.id);
+  const archiveItems = [
+    ...dailyArchive,
+    ...(selectedLevelLesson ? [{
+      lesson: selectedLevelLesson,
+      daysAgo: null,
+      courseNumber: null,
+      source: 'core',
+      id: `core-${selectedLevelLesson.id}`,
+    }] : []),
+  ].sort((a, b) => (a.daysAgo ?? Number.MAX_SAFE_INTEGER) - (b.daysAgo ?? Number.MAX_SAFE_INTEGER));
+  const selectedArchiveItem = selectedDailyId
+    ? archiveItems.find((item) => (item.id || item.lesson.id) === selectedDailyId)
+    : null;
+  const activeDailyLesson = selectedArchiveItem?.lesson || todayLesson;
+  const activeDailyDaysAgo = selectedArchiveItem?.daysAgo ?? 0;
+  const activeDailyDate = new Date();
+  activeDailyDate.setDate(activeDailyDate.getDate() - activeDailyDaysAgo);
 
   function trackLessonStart(cefr) {
     if (startedLevels.current.has(cefr)) return;
@@ -321,12 +387,6 @@ export default function FrenchLessons({ content }) {
     trackEvent(ANALYTICS_EVENTS.FRENCH_LESSON_QUIZ_COMPLETED, { cefr });
   }
 
-  const selectedLevelIndex = frenchLessons.findIndex((lesson) => lesson.id === selectedId);
-  const nextLesson = selectedLevelIndex >= 0 && selectedLevelIndex + 1 < frenchLessons.length ? () => {
-    setSelectedId(frenchLessons[selectedLevelIndex + 1].id);
-    requestAnimationFrame(() => titleRef.current?.focus());
-  } : null;
-
   return (
     <main className="app-shell french-lessons" id="home">
       <header className="lessons-intro">
@@ -339,24 +399,62 @@ export default function FrenchLessons({ content }) {
             key={lesson.id}
             type="button"
             aria-pressed={selectedId === lesson.id}
-            onClick={() => setSelectedId(lesson.id)}
+            onClick={() => { setSelectedId(lesson.id); setSelectedDailyId(null); }}
           >
             <strong>{lesson.level}</strong>
             <span>{lesson.title}</span>
           </button>
         ))}
       </div>
-      {selectedId === 'beginner' ? (
+      {selectedId !== 'beginner' ? (
+        <>
+          <div className="daily-lesson-heading">
+            <div>
+              <p className="eyebrow">{selectedId} · {selectedDailyId ? (selectedArchiveItem?.source === 'core' ? '原有教材' : '往期教材') : '今日新課'}{selectedArchiveItem?.source !== 'core' ? ` · ${new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric' }).format(activeDailyDate)}` : ''}</p>
+              <h2>{selectedDailyId ? '往期教材' : `${selectedId} 今日教材`}</h2>
+              <p>{selectedDailyId ? '這個程度的過往課程都收錄在下方，可以隨時回顧。' : '本程度每天更新一堂課：聽單字、練句型，最後用一題小測驗確認記住了。'}</p>
+            </div>
+            {selectedDailyId && (
+              <button className="daily-today-button" type="button" onClick={() => setSelectedDailyId(null)}>回到今日教材</button>
+            )}
+          </div>
+          <Lesson
+            key={activeDailyLesson.id}
+            lesson={{ ...activeDailyLesson, useSpeech: selectedArchiveItem?.source !== 'core' }}
+            onNext={null}
+            titleRef={titleRef}
+            onAudioPlayed={trackLessonAudio}
+            onQuizCompleted={trackQuizCompletion}
+          />
+          <section className="daily-archive" aria-labelledby="daily-archive-title">
+            <header className="daily-archive__heading">
+              <div><p className="eyebrow">{selectedId} · Lesson archive</p><h2 id="daily-archive-title">{selectedId} 往期教材</h2></div>
+              <span>{archiveItems.length} 堂</span>
+            </header>
+            <div className="daily-archive__grid">
+              {archiveItems.map(({ lesson, daysAgo, courseNumber, source, id }) => (
+                <button
+                  className="daily-archive__item"
+                  type="button"
+                  key={id || lesson.id}
+                  onClick={() => {
+                    setSelectedDailyId(id || lesson.id);
+                    requestAnimationFrame(() => titleRef.current?.focus());
+                  }}
+                >
+                  <span className="daily-archive__date">{source === 'core' ? '原有分級課程' : `${daysAgo === 1 ? '昨日' : `${daysAgo} 天前`} · 第 ${String(courseNumber).padStart(2, '0')} 課`}</span>
+                  <strong>{lesson.title}</strong>
+                  <span>{lesson.goal}</span>
+                </button>
+              ))}
+            </div>
+            {!archiveItems.length && <p className="daily-archive__empty">每日新課會在這裡累積，往後可以隨時回來複習。</p>}
+          </section>
+        </>
+      ) : selectedId === 'beginner' ? (
         <BeginnerLesson key="beginner" titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
       ) : (
-        <Lesson
-          key={selectedLesson.id}
-          lesson={selectedLesson}
-          onNext={nextLesson}
-          titleRef={titleRef}
-          onAudioPlayed={trackLessonAudio}
-          onQuizCompleted={trackQuizCompletion}
-        />
+        <BeginnerLesson key="beginner" titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
       )}
     </main>
   );

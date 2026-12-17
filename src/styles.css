@@ -5927,6 +5927,117 @@ button.lesson-next:hover {
   line-height: 1.65;
 }
 
+.daily-lesson-heading,
+.daily-archive__heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.daily-lesson-heading {
+  margin: 20px 0 14px;
+}
+
+.daily-lesson-heading .eyebrow,
+.daily-archive__heading .eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent-strong);
+}
+
+.daily-lesson-heading h2,
+.daily-archive__heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.daily-lesson-heading p:not(.eyebrow) {
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.daily-today-button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  color: var(--accent-strong);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.daily-archive {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.daily-archive__heading {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.daily-archive__heading > span {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.daily-archive__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.daily-archive__item {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-raised);
+  color: var(--ink-muted);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease);
+}
+
+.daily-archive__item:hover,
+.daily-archive__item:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.daily-archive__item strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.daily-archive__item > span:last-child {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.daily-archive__date {
+  color: var(--accent-strong);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.daily-archive__empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 .beginner-audio-note {
   margin: 0;
   padding: 12px clamp(16px, 4vw, 32px) 0;
@@ -6075,6 +6186,15 @@ button.lesson-next:hover {
   }
 
   .beginner-greeting {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .daily-archive__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily-lesson-heading {
     align-items: flex-start;
     flex-direction: column;
   }
