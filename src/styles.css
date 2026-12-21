@@ -5641,6 +5641,16 @@ textarea:focus {
 }
 
 .french-lessons {
+  --accent: #e88028;
+  --ink-muted: #70452f;
+  --accent-strong: #994600;
+  --lesson-green: #25654f;
+  --ink: #191816;
+  --paper-raised: #fffaf1;
+  --paper: color-mix(in srgb, var(--ink-muted) 7%, var(--paper-raised));
+  --line: color-mix(in srgb, var(--ink-muted) 24%, transparent);
+  --surface-tint: color-mix(in srgb, var(--accent) 14%, var(--paper-raised));
+  color: var(--ink);
   max-width: 980px;
 }
 
@@ -5692,14 +5702,14 @@ textarea:focus {
 
 .lesson-levels a.is-selected,
 .lesson-levels a[aria-current="page"] {
-  border-color: #30483c;
-  background: #30483c;
-  color: #fffaf1;
+  border-color: var(--lesson-green);
+  background: var(--lesson-green);
+  color: var(--paper-raised);
 }
 
 .lesson-levels a.is-selected strong,
 .lesson-levels a[aria-current="page"] strong {
-  color: #fffaf1;
+  color: var(--paper-raised);
 }
 
 .lesson-levels a:hover,
@@ -5713,7 +5723,7 @@ textarea:focus {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--paper-raised);
-  box-shadow: 0 14px 38px rgb(74 44 28 / 7%);
+  box-shadow: 0 14px 38px color-mix(in srgb, var(--ink-muted) 7%, transparent);
 }
 
 .lesson-card__heading {
@@ -5736,9 +5746,9 @@ textarea:focus {
   width: clamp(104px, 20vw, 156px);
   margin: 0 0 0 auto;
   overflow: hidden;
-  border: 1px solid rgb(116 81 57 / 12%);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f3e4d1;
+  background: var(--paper);
 }
 
 .lesson-card__illustration img,
@@ -5945,13 +5955,14 @@ button.lesson-next:hover {
   gap: 8px;
 }
 
+.lesson-quiz__actions .beginner-finish,
 .lesson-quiz__actions button[type="submit"] {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #30483c;
+  border: 1px solid var(--lesson-green);
   border-radius: 7px;
-  background: #30483c;
-  color: #fffaf1;
+  background: var(--lesson-green);
+  color: var(--paper-raised);
   font-weight: 700;
   cursor: pointer;
 }
@@ -5967,6 +5978,40 @@ button.lesson-next:hover {
   margin: 12px 0 0;
   color: var(--ink-muted);
   line-height: 1.65;
+}
+
+.lesson-complete {
+  border-inline-start: 4px solid var(--accent);
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-tint);
+  color: var(--ink-muted);
+}
+
+.lesson-complete img {
+  width: clamp(76px, 16vw, 120px);
+  height: auto;
+}
+
+.lesson-complete strong {
+  color: var(--lesson-green);
+  font-size: 1.1rem;
+}
+
+.lesson-complete p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .lesson-complete {
+  border-inline-start: 4px solid var(--accent);
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 
 .daily-lesson-heading,
@@ -6702,5 +6747,123 @@ button.analyzer-paste:hover:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .analyzer-heading__art {
     animation: none;
+  }
+}
+
+.course-history {
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.course-history summary,
+.lesson-save {
+  color: var(--lesson-green, #25654f);
+  font-weight: 700;
+}
+
+.course-history summary,
+.lesson-save button {
+  cursor: pointer;
+}
+
+.course-history ol {
+  max-height: 20rem;
+  overflow: auto;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.course-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+}
+
+.course-history a,
+.lesson-save button {
+  color: #994600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.course-history time {
+  color: var(--ink-muted);
+  font-size: .9rem;
+}
+
+.lesson-save {
+  margin-top: 10px;
+}
+
+.navbar--compact .navbar__nav {
+  margin-inline-start: auto;
+}
+
+.navbar__account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 24px;
+  background: #38251b;
+  color: #fffaf1;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.navbar__account:is(:hover, :focus-visible) {
+  background: #70452f;
+}
+
+.navbar-account-dialog {
+  width: min(440px, 92vw);
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--paper-raised);
+}
+
+.navbar-account-dialog::backdrop {
+  background: rgb(38 24 16 / 52%);
+}
+
+.navbar-account-dialog > div {
+  padding: 44px 18px 18px;
+  overflow-wrap: anywhere;
+}
+
+.navbar-account-dialog .auth-panel {
+  margin: 0;
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 680px) {
+  .navbar--compact {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .navbar--compact .navbar__nav {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .navbar__account {
+    margin-inline-start: auto;
   }
 }

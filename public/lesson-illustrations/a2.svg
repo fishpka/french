@@ -2,34 +2,34 @@
   <title id="title">朋友在法式咖啡館安排週末</title>
   <desc id="desc">午後咖啡館裡，兩位朋友看著城市地圖和週末計畫，一旁有咖啡與可頌。</desc>
   <defs>
-    <pattern id="grain" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".8" fill="#775b45" opacity=".12"/><circle cx="10" cy="11" r=".6" fill="#775b45" opacity=".1"/></pattern>
+    <pattern id="grain" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".8" fill="#70452f" opacity=".12"/><circle cx="10" cy="11" r=".6" fill="#70452f" opacity=".1"/></pattern>
   </defs>
-  <rect width="720" height="480" rx="28" fill="#f3e4d1"/>
+  <rect width="720" height="480" rx="28" fill="#fffaf1"/>
   <circle cx="557" cy="112" r="65" fill="#eabd7d" opacity=".75"/>
   <path d="M0 351c126-42 239-28 348 3 100 29 237 19 372-22v148H0z" fill="#d8dfd1"/>
   <path d="M469 167V92c0-10 8-18 18-18h133c10 0 18 8 18 18v254H469z" fill="#dfbd99"/>
   <path d="M497 156v-47h52v47zm73 0v-47h51v47z" fill="#8ca394"/>
   <path d="M528 346v-73c0-26 21-48 48-48s48 22 48 48v73" fill="#b96f50"/>
-  <path d="M177 370c4-61 22-96 65-96 44 0 64 36 68 96" fill="#637f70"/>
+  <path d="M177 370c4-61 22-96 65-96 44 0 64 36 68 96" fill="#25654f"/>
   <path d="M217 239c-6-48 8-78 41-78 33 0 51 26 50 64-1 25-12 44-28 53-27 15-57-4-63-39" fill="#c98c69"/>
-  <path d="M209 205c4-51 22-77 57-77 28 0 44 16 49 44-20-3-33-15-42-29-11 20-32 33-64 37z" fill="#504037"/>
-  <path d="M200 291c18-12 33-18 52-18 17 0 32 6 46 18l-19 24h-60z" fill="#f8f0e3"/>
+  <path d="M209 205c4-51 22-77 57-77 28 0 44 16 49 44-20-3-33-15-42-29-11 20-32 33-64 37z" fill="#191816"/>
+  <path d="M200 291c18-12 33-18 52-18 17 0 32 6 46 18l-19 24h-60z" fill="#fffaf1"/>
   <path d="M379 370c4-61 23-96 66-96 43 0 64 36 67 96" fill="#d17c55"/>
   <path d="M419 239c-6-47 9-78 42-78 33 0 51 26 50 64-1 25-13 44-28 53-28 15-58-4-64-39" fill="#e0ad86"/>
-  <path d="M411 205c3-50 22-77 57-77 28 0 45 16 49 44-20-3-33-15-41-29-12 21-34 34-65 37z" fill="#6c5141"/>
-  <path d="M403 291c18-12 34-18 53-18s32 6 47 18l-19 24h-61z" fill="#f8f0e3"/>
-  <path d="M258 278c20 11 37 11 55 0m108 0c17 11 36 11 53 0" fill="none" stroke="#754f3d" stroke-linecap="round" stroke-width="4"/>
-  <path d="M182 308h355l-28 15H209z" fill="#835d47"/>
-  <path d="M213 323l-15 90m300-90 15 90" fill="none" stroke="#835d47" stroke-linecap="round" stroke-width="10"/>
-  <path d="M283 308c3-24 17-38 39-38s36 14 39 38z" fill="#fff8ed" stroke="#b98462" stroke-width="4"/>
+  <path d="M411 205c3-50 22-77 57-77 28 0 45 16 49 44-20-3-33-15-41-29-12 21-34 34-65 37z" fill="#70452f"/>
+  <path d="M403 291c18-12 34-18 53-18s32 6 47 18l-19 24h-61z" fill="#fffaf1"/>
+  <path d="M258 278c20 11 37 11 55 0m108 0c17 11 36 11 53 0" fill="none" stroke="#70452f" stroke-linecap="round" stroke-width="4"/>
+  <path d="M182 308h355l-28 15H209z" fill="#70452f"/>
+  <path d="M213 323l-15 90m300-90 15 90" fill="none" stroke="#70452f" stroke-linecap="round" stroke-width="10"/>
+  <path d="M283 308c3-24 17-38 39-38s36 14 39 38z" fill="#fffaf1" stroke="#b98462" stroke-width="4"/>
   <path d="M289 300c6-18 17-26 33-26s26 9 32 26z" fill="#9d6248"/>
   <path d="M369 301c15-20 31-24 46-13 14 10 14 25 1 37-15 13-35 7-47-24z" fill="#d8955c"/>
   <path d="M378 299c10 0 17-5 23-14m-13 25c11 0 18-5 24-14" fill="none" stroke="#f2d4a6" stroke-linecap="round" stroke-width="4"/>
-  <path d="m460 218 33-31 39 10 27-20 33 19-13 51-41 4-22 29-40-12z" fill="#fff8ed" stroke="#7e917d" stroke-width="3"/>
+  <path d="m460 218 33-31 39 10 27-20 33 19-13 51-41 4-22 29-40-12z" fill="#fffaf1" stroke="#7e917d" stroke-width="3"/>
   <path d="m469 217 27 10 23-24 23 11 35-17m-64 0 6 53m-46-33 41 4 15 27 35-14" fill="none" stroke="#b97555" stroke-linecap="round" stroke-width="3"/>
   <path d="M100 81h173a17 17 0 0 1 17 17v44a17 17 0 0 1-17 17H180l-26 25 4-25H100a17 17 0 0 1-17-17V98a17 17 0 0 1 17-17" fill="#fffaf1"/>
-  <text x="190" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="23" font-style="italic" fill="#a95639">Tu veux sortir ?</text>
+  <text x="190" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="23" font-style="italic" fill="#994600">Tu veux sortir ?</text>
   <path d="M423 62h191a16 16 0 0 1 16 16v39a16 16 0 0 1-16 16h-66l4 19-28-19h-101a16 16 0 0 1-16-16V78a16 16 0 0 1 16-16" fill="#fffaf1"/>
-  <text x="519" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="21" font-style="italic" fill="#536d5f">Avec plaisir !</text>
+  <text x="519" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="21" font-style="italic" fill="#25654f">Avec plaisir !</text>
   <rect width="720" height="480" rx="28" fill="url(#grain)"/>
 </svg>

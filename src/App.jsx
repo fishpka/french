@@ -13,6 +13,7 @@ import { getWordId, useSavedWords } from './lib/savedWords.js';
 import { FSRS_ROUND_LIMIT, getFsrsReviewCounts, getNextFsrsDueAt, prepareFsrsReviewRound, rateFsrsCard } from './lib/fsrsReview.js';
 import { applySeoMetadata, getInternalHref, getPageById, getPageIdFromLocation, getRelatedGuides } from './seo.js';
 
+const LessonHistory = lazy(() => import('./components/LessonHistory.jsx'));
 const FrenchLessons = lazy(() => import('./components/FrenchLessons.jsx'));
 const AuthPanel = lazy(() => import('./components/AuthPanel.jsx'));
 const ExportDataPanel = lazy(() => import('./components/ExportDataPanel.jsx'));
@@ -416,6 +417,7 @@ function sortSavedWords(words, sortMode) {
 }
 
 function MyVocabularyPage({
+  session,
   savedWords,
   savedCount,
   onUpdate,
@@ -507,7 +509,7 @@ function MyVocabularyPage({
 
   return (
     <>
-      <Navbar page="my-vocabulary" savedCount={savedCount} />
+      <Navbar session={session} page="my-vocabulary" savedCount={savedCount} />
       <main className="app-shell saved-words-page" id="home">
         <section className="saved-words-hero" data-reveal>
           <p className="eyebrow">My vocabulary</p>
@@ -728,13 +730,13 @@ function LearningResources({ pageId }) {
   );
 }
 
-function SeoLandingPage({ page, savedCount = 0 }) {
+function SeoLandingPage({ session, page, savedCount = 0 }) {
   const content = page.content || {};
   const benefits = content.benefits || [];
 
   return (
     <>
-      <Navbar page={page.id} savedCount={savedCount} />
+      <Navbar session={session} page={page.id} savedCount={savedCount} />
       <main className="app-shell seo-landing-page" id="home">
         <section className="seo-landing-hero" data-reveal>
           {content.eyebrow ? <p className="eyebrow">{content.eyebrow}</p> : null}
@@ -2213,7 +2215,7 @@ export default function App() {
 
     return (
       <>
-        <Navbar page={page} savedCount={savedCount} />
+        <Navbar session={session} page={page} savedCount={savedCount} />
         <main className="app-shell top-vocabulary-page" id="home">
           <section className="top-vocabulary-hero" data-reveal>
             <p className="eyebrow">Top 100 mots</p>
@@ -2293,6 +2295,7 @@ export default function App() {
   if (isMyVocabularyPage) {
     return (
       <MyVocabularyPage
+        session={session}
         savedWords={savedWords}
         savedCount={savedCount}
         onUpdate={updateSavedWord}
@@ -2307,21 +2310,28 @@ export default function App() {
     const initialLevel = page === 'lessons-beginner' ? 'beginner' : content.courseLevel || 'A1';
     return (
       <>
-        <Navbar page={page} savedCount={savedCount} />
+        <Navbar session={session} page={page} savedCount={savedCount} />
         <Suspense fallback={<main className="app-shell lessons-intro"><h1>{content.h1}</h1><p role="status">正在載入課程…</p></main>}>
-          <FrenchLessons content={content} initialLevel={initialLevel} pageId={page} />
+          <FrenchLessons content={content} initialLevel={initialLevel} pageId={page} user={session?.user}>
+            {isAuthReady && isSupabaseConfigured && (
+              <details className="account-disclosure">
+                <summary>{isAuthenticated ? '管理帳號' : '登入或註冊，儲存課程學習紀錄'}</summary>
+                <AuthPanel session={session} />
+              </details>
+            )}
+          </FrenchLessons>
         </Suspense>
       </>
     );
   }
 
   if (page !== 'home') {
-    return <SeoLandingPage page={getPageById(page)} savedCount={savedCount} />;
+    return <SeoLandingPage session={session} page={getPageById(page)} savedCount={savedCount} />;
   }
 
   return (
     <>
-      <Navbar page={page} savedCount={savedCount} />
+      <Navbar session={session} page={page} savedCount={savedCount} />
       <main className="app-shell" id="home">
         <section className="analyzer-heading" id="analyzer">
           <div className="analyzer-heading__copy">
@@ -2810,6 +2820,7 @@ export default function App() {
 
         {isAuthenticated ? (
           <Suspense fallback={null}>
+            <LessonHistory user={session.user} />
             <HistoryDashboard
               history={history}
               isAuthenticated={isAuthenticated}

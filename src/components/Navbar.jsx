@@ -1,6 +1,49 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { CircleUserRound } from 'lucide-react';
+import { isSupabaseConfigured } from '../lib/supabaseClient.js';
 import { getInternalHref } from '../seo.js';
 
-export default function Navbar({ page, savedCount = 0 }) {
+const AuthPanel = lazy(() => import('./AuthPanel.jsx'));
+
+function AccountButton({ session }) {
+  const dialog = useRef(null);
+  const [open, setOpen] = useState(false);
+  const label = session?.user ? '我的帳號' : '登入';
+
+  useEffect(() => {
+    dialog.current.close();
+  }, [session?.user?.id]);
+
+  return (
+    <>
+      <button type="button" className="navbar__account" aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          dialog.current.showModal();
+        }}>
+        <CircleUserRound size={17} aria-hidden="true" />
+        {label}
+      </button>
+      <dialog ref={dialog} className="navbar-account-dialog" aria-label={label}
+        onClose={() => setOpen(false)}
+        onClick={event => {
+          if (event.target === event.currentTarget) dialog.current.close();
+        }}>
+        <div>
+          <button type="button" className="auth-modal__close" aria-label="關閉帳號視窗"
+            onClick={() => dialog.current.close()}>×</button>
+          {open && (
+            <Suspense fallback={<p role="status">載入帳號中…</p>}>
+              <AuthPanel session={session} />
+            </Suspense>
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export default function Navbar({ session, page, savedCount = 0 }) {
   const homeHref = getInternalHref('home');
   const isLessonPage = page === 'lessons' || page.startsWith('lessons-');
   const analyzerHref = page === 'home' ? '#analyzer' : `${homeHref}#analyzer`;
@@ -19,6 +62,7 @@ export default function Navbar({ page, savedCount = 0 }) {
           我的生字{savedCount > 0 ? ` ${savedCount}` : ''}
         </a>
       </nav>
+      {isSupabaseConfigured && <AccountButton session={session} />}
     </header>
   );
 }

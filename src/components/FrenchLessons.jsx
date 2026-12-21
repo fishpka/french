@@ -1,3 +1,4 @@
+import { HistoryList, useLessonHistory, useLessonSave } from './LessonHistory.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
@@ -26,7 +27,8 @@ const soundLessons = [
   { text: 'ç', sound: '/s/', example: 'garçon', hint: 'c 加上 cedilla 後，在 a、o、u 前讀作 /s/。' },
 ];
 
-function BeginnerLesson({ titleRef, onAudioPlayed }) {
+function BeginnerLesson({ titleRef, onAudioPlayed, userId, completed }) {
+  const { save, feedback } = useLessonSave(userId, 'beginner');
   const [playingId, setPlayingId] = useState('');
   const [audioError, setAudioError] = useState(false);
   const utteranceRef = useRef(null);
@@ -141,12 +143,19 @@ function BeginnerLesson({ titleRef, onAudioPlayed }) {
           {speakButton('greeting', 'Bonjour ! Je m’appelle Célia.', 'Bonjour, je m’appelle Célia', 'example')}
         </div>
         <p className="beginner-section-copy">跟讀兩次：先慢慢唸 Bonjour，再連起來說 Je m’appelle⋯⋯，最後換成自己的名字。</p>
+        {userId && (
+          <div className="lesson-quiz__actions">
+            <button type="button" className="beginner-finish" onClick={save}>{completed ? '完成複習' : '完成練習'}</button>
+            {feedback}
+          </div>
+        )}
       </section>
     </article>
   );
 }
 
-function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
+function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted, userId, completed }) {
+  const { save, feedback } = useLessonSave(userId, lesson.id);
   const audioRef = useRef(null);
   const utteranceRef = useRef(null);
   const [clip, setClip] = useState(null);
@@ -221,6 +230,7 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
     event.preventDefault();
     if (choice === null) return;
     setSubmitted(true);
+    if (choice === quiz.answer) save();
     onQuizCompleted(lesson.level);
   }
 
@@ -243,7 +253,7 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
   return (
     <article className="lesson-card" aria-labelledby="lesson-title">
       <header className="lesson-card__heading">
-        <span className="lesson-level">{lesson.level}</span>
+        <span className="lesson-level">{lesson.level}{completed && ' · 已完成'}</span>
         <div>
           <h2 id="lesson-title" ref={titleRef} tabIndex={-1}>{lesson.title}</h2>
           <p>{lesson.goal}</p>
@@ -329,18 +339,30 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted }) {
               </button>
             )}
           </div>
-          <p role="status" className="lesson-quiz__feedback">
-            {submitted && (choice === quiz.answer ? `答對了！${quiz.feedback}` : `再試一次。${quiz.feedback}`)}
-          </p>
+          <div role="status" className="lesson-quiz__feedback">
+            {submitted && (choice === quiz.answer ? (
+              <div className="lesson-complete">
+                <img src={`${import.meta.env.BASE_URL}lesson-illustrations/bravo.svg`} alt="" width="136" height="112" />
+                <div>
+                  <strong><span lang="fr">Bravo !</span> 本課任務完成！</strong>
+                  <p>{quiz.feedback}</p>
+                  <p>複習小提示：遮住法文，看著中文翻譯，試著把例句說一遍。</p>
+                </div>
+              </div>
+            ) : `再試一次。${quiz.feedback}`)}
+          </div>
+          {feedback}
         </form>
       </section>
     </article>
   );
 }
 
-export default function FrenchLessons({ content, initialLevel = 'A1', pageId = 'lessons' }) {
+export default function FrenchLessons({ content, initialLevel = 'A1', pageId = 'lessons', user, children }) {
+  const history = useLessonHistory(user);
+  const completed = new Set(history.records.map(record => record.id));
   const selectedId = initialLevel;
-  const [selectedDailyId, setSelectedDailyId] = useState(null);
+
   const titleRef = useRef(null);
   const startedLevels = useRef(new Set());
   const completedLevels = useRef(new Set());
@@ -366,6 +388,11 @@ export default function FrenchLessons({ content, initialLevel = 'A1', pageId = '
       id: `core-${selectedLevelLesson.id}`,
     }] : []),
   ].sort((a, b) => (a.courseNumber ?? Number.MAX_SAFE_INTEGER) - (b.courseNumber ?? Number.MAX_SAFE_INTEGER));
+  const [selectedDailyId, setSelectedDailyId] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('lesson');
+    const item = archiveItems.find(entry => entry.lesson.id === requested);
+    return item ? item.id || item.lesson.id : null;
+  });
   const selectedArchiveItem = selectedDailyId
     ? archiveItems.find((item) => (item.id || item.lesson.id) === selectedDailyId)
     : null;
@@ -396,6 +423,8 @@ export default function FrenchLessons({ content, initialLevel = 'A1', pageId = '
         <h1>{content.h1}</h1>
         <p>{content.intro}</p>
       </header>
+      {children}
+      {user && <HistoryList history={history} />}
       <nav className="lesson-levels" aria-label="選擇法語程度">
         {lessonOptions.map((lesson) => (
           <a
@@ -422,7 +451,9 @@ export default function FrenchLessons({ content, initialLevel = 'A1', pageId = '
             )}
           </div>
           <Lesson
-            key={activeDailyLesson.id}
+            key={`${user?.id}-${activeDailyLesson.id}`}
+            userId={user?.id}
+            completed={completed.has(activeDailyLesson.id)}
             lesson={{ ...activeDailyLesson, useSpeech: selectedArchiveItem?.source !== 'core' }}
             onNext={null}
             titleRef={titleRef}
@@ -441,7 +472,7 @@ export default function FrenchLessons({ content, initialLevel = 'A1', pageId = '
                   key={id || lesson.id}
                 >
                   <span className="daily-archive__date">{source === 'core' ? '原有分級課程' : `過往教材 · 第 ${String(courseNumber).padStart(2, '0')} 課`}</span>
-                  <strong>{lesson.title}</strong>
+                  <strong>{lesson.title}{completed.has(lesson.id) && ' · 已完成'}</strong>
                   <span>{lesson.goal}</span>
                     <button
                     className="daily-archive__open"
@@ -469,10 +500,9 @@ export default function FrenchLessons({ content, initialLevel = 'A1', pageId = '
             {!archiveItems.length && <p className="daily-archive__empty">每日新課會在這裡累積，往後可以隨時回來複習。</p>}
           </section>
         </>
-      ) : selectedId === 'beginner' ? (
-        <BeginnerLesson key="beginner" titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
       ) : (
-        <BeginnerLesson key="beginner" titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
+        <BeginnerLesson key={user?.id || 'guest'} userId={user?.id} completed={completed.has('beginner')}
+          titleRef={titleRef} onAudioPlayed={trackLessonAudio} />
       )}
     </main>
   );
