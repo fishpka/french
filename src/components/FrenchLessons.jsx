@@ -1,6 +1,7 @@
 import { HistoryList, useLessonHistory, useLessonSave } from './LessonHistory.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
+import { lessonReadings } from '../data/lessonReadings.mjs';
 import { frenchLessons, lessonAudioPath } from '../data/frenchLessons.mjs';
 import { frenchDailyLessons, getDailyLessonState } from '../data/frenchDailyLessons.mjs';
 import { ANALYTICS_EVENTS, trackEvent } from '../lib/analytics.js';
@@ -163,6 +164,7 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted, user
   const [choice, setChoice] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const quiz = lesson.quiz;
+  const reading = lessonReadings[lesson.id];
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -310,6 +312,24 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted, user
         <p className="lesson-practice"><strong>發音提示</strong> {lesson.pronunciation}</p>
         <p className="lesson-practice"><strong>開口練習</strong> {lesson.practice}</p>
       </section>
+
+      {reading && (
+        <section className="lesson-section lesson-reading" aria-labelledby="lesson-reading">
+          <header className="lesson-section__heading">
+            <h3 id="lesson-reading">延伸閱讀</h3>
+            <span>{reading.text.split(/\s+/).length} 詞</span>
+          </header>
+          <div lang="fr">
+            <h4>{reading.title}</h4>
+            {reading.text.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+          <p className="lesson-practice"><strong>讀後想一想</strong> {reading.question}</p>
+          <details>
+            <summary>查看中文解析</summary>
+            <p>{reading.answer}</p>
+          </details>
+        </section>
+      )}
 
       <section className="lesson-section" aria-labelledby="lesson-quiz">
         <header className="lesson-section__heading">

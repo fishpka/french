@@ -6867,3 +6867,24 @@ button.analyzer-paste:hover:not(:disabled) {
     margin-inline-start: auto;
   }
 }
+
+.lesson-reading [lang="fr"] {
+  max-width: 70ch;
+  line-height: 1.8;
+  hyphens: auto;
+}
+
+.lesson-reading h4 {
+  margin: 1em 0 0;
+  font-size: 1.15rem;
+}
+
+.lesson-reading summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.lesson-reading details p {
+  line-height: 1.75;
+}
