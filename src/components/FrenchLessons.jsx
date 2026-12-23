@@ -172,7 +172,7 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted, user
     };
   }, [lesson.useSpeech]);
 
-  async function play(id) {
+  async function play(id, term) {
     const audio = audioRef.current;
     setAudioError(false);
     if (clip === id) {
@@ -241,7 +241,7 @@ function Lesson({ lesson, onNext, titleRef, onAudioPlayed, onQuizCompleted, user
       <button
         className="lesson-audio-button"
         type="button"
-        onClick={() => play(id)}
+        onClick={() => play(id, term)}
         aria-label={`${isPlaying ? '暫停' : '播放'}發音：${term}`}
       >
         <Icon size={18} aria-hidden="true" />
